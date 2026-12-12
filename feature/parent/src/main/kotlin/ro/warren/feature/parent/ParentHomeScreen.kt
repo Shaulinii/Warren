@@ -1,100 +1,154 @@
 package ro.warren.feature.parent
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import ro.warren.model.RiskCategory
+
+private enum class ParentTab { HOME, ADVICE }
 
 /**
- * Ecranul principal al părintelui: alerta de derivă, graficul, ghidul de conversație.
- *
- * @param report raportul primit de la telefonul copilului, sau `null` dacă nu a venit încă nimic
- * @param onLoadDemo generează 14 zile de istoric simulat (doar pentru prezentare)
+ * Containerul principal al părintelui cu navigație jos între:
+ * - **Acasă**: lista copiilor cu timp petrecut și mini-grafice săptămânale → raportul personal al copilului;
+ * - **Sfaturi**: pagina separată cu ghidul de conversație și resurse.
  */
 @Composable
 fun ParentHomeScreen(
-    report: ParentReport?,
+    children: List<ParentChildProfile>,
     loading: Boolean,
     onLoadDemo: () -> Unit,
-    /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
-    onClear: (() -> Unit)?,
+    onClearDemo: (() -> Unit)?,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
-        report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
-        if (report == null || report.summaries.isEmpty()) {
-            EmptyState(loading, onLoadDemo)
-        } else {
-            Report(report)
-            if (onClear != null) {
-                TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Șterge datele demo")
+    var tab by rememberSaveable { mutableStateOf(ParentTab.HOME) }
+    var selectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
+    var adviceCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val defaultAlertCategory = children.firstNotNullOfOrNull { child ->
+        child.report?.severeSignals?.lastOrNull()?.category ?: child.report?.driftAlert?.category
+    }
+    val hasAnyAlert = defaultAlertCategory != null
+    val selectedCategory = adviceCategoryName
+        ?.let { name -> RiskCategory.entries.firstOrNull { it.name == name } }
+        ?: defaultAlertCategory
+        ?: RiskCategory.BODY_IMAGE
+
+    val openAdvice: (RiskCategory) -> Unit = { category ->
+        adviceCategoryName = category.name
+        tab = ParentTab.ADVICE
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            when (tab) {
+                ParentTab.HOME -> {
+                    val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
+                    if (selectedChild != null) {
+                        ChildReportScreen(
+                            child = selectedChild,
+                            loading = loading,
+                            onBack = { selectedChildId = null },
+                            onOpenAdvice = openAdvice,
+                            onLoadDemo = onLoadDemo,
+                            onClearDemo = onClearDemo,
+                        )
+                    } else {
+                        ParentChildrenScreen(
+                            children = children,
+                            loading = loading,
+                            onSelectChild = { selectedChildId = it },
+                            onLoadDemo = onLoadDemo,
+                            onClearDemo = onClearDemo,
+                        )
+                    }
                 }
+
+                ParentTab.ADVICE -> ParentAdviceScreen(
+                    children = children,
+                    selectedCategory = selectedCategory,
+                    onSelectCategory = { adviceCategoryName = it.name },
+                )
             }
+        }
+
+        NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
+            NavigationBarItem(
+                selected = tab == ParentTab.HOME,
+                onClick = {
+                    if (tab == ParentTab.HOME) selectedChildId = null
+                    tab = ParentTab.HOME
+                },
+                icon = { HomeIcon() },
+                label = { Text("Acasă") },
+            )
+            NavigationBarItem(
+                selected = tab == ParentTab.ADVICE,
+                onClick = { tab = ParentTab.ADVICE },
+                icon = { AdviceIcon(hasAlert = hasAnyAlert) },
+                label = { Text("Sfaturi") },
+            )
         }
     }
 }
 
 @Composable
-private fun Report(report: ParentReport) {
-    val alert = report.driftAlert
-    val category = report.focusCategory
-    Text(
-        "Ultimele ${report.summaries.size} zile · ${report.totalItems} postări analizate pe telefonul copilului",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (alert != null) DriftAlertCard(alert) else CalmCard()
-
-    SectionCard("Cât din feed e despre ${category.label}") {
-        DriftChart(
-            summaries = report.summaries,
-            category = category,
-            baselineShare = report.baseline?.riskShare?.get(category),
-            driftDays = alert?.sustainedDays ?: 0,
-        )
-        Text(
-            "Linia punctată e tiparul lui normal" + (if (alert != null) ". Zona roșie sunt zilele de derivă." else "."),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun HomeIcon() {
+    val tint = MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(size.width * 0.14f, size.height * 0.46f)
+            lineTo(size.width * 0.50f, size.height * 0.14f)
+            lineTo(size.width * 0.86f, size.height * 0.46f)
+            lineTo(size.width * 0.86f, size.height * 0.86f)
+            lineTo(size.width * 0.14f, size.height * 0.86f)
+            close()
+        }
+        drawPath(path, color = tint, style = stroke)
     }
-    HabitsCard(ViewingHabits.from(report.summaries))
-    TopicsCard(report.summaries)
-    report.serverView?.let { ServerViewCard(it) }
-    Text(
-        "Warren nu îți arată postările și nu trimite nimic din conținutul lor. Primești doar categorii și procente, criptate.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
-private fun EmptyState(loading: Boolean, onLoadDemo: () -> Unit) {
-    SectionCard("Încă nu avem date") {
-        Text("Primul raport vine după ce telefonul copilului e asociat și strânge câteva zile de feed.")
-        Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text("Încarcă demo: 14 zile de istoric")
-            }
+private fun AdviceIcon(hasAlert: Boolean) {
+    val tint = MaterialTheme.colorScheme.onSurface
+    val alertColor = MaterialTheme.colorScheme.error
+    Canvas(Modifier.size(22.dp)) {
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(size.width * 0.16f, size.height * 0.22f)
+            lineTo(size.width * 0.84f, size.height * 0.22f)
+            lineTo(size.width * 0.84f, size.height * 0.68f)
+            lineTo(size.width * 0.44f, size.height * 0.68f)
+            lineTo(size.width * 0.24f, size.height * 0.86f)
+            lineTo(size.width * 0.24f, size.height * 0.68f)
+            lineTo(size.width * 0.16f, size.height * 0.68f)
+            close()
+        }
+        drawPath(path, color = tint, style = stroke)
+        if (hasAlert) {
+            drawCircle(
+                color = alertColor,
+                radius = 3.5.dp.toPx(),
+                center = Offset(size.width * 0.84f, size.height * 0.20f),
+            )
         }
     }
 }

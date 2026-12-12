@@ -22,9 +22,9 @@ import kotlin.math.roundToInt
 
 /** Unde se uită copilul, cât de târziu și cât de variat e feed-ul. Doar cifre, fără postări. */
 @Composable
-internal fun HabitsCard(habits: ViewingHabits) {
+internal fun HabitsCard(habits: ViewingHabits, showPlatforms: Boolean = true) {
     SectionCard("Obiceiuri, în ultimele 3 zile") {
-        if (habits.platforms.isNotEmpty()) {
+        if (showPlatforms && habits.platforms.isNotEmpty()) {
             Text("Unde se uită", style = MaterialTheme.typography.labelLarge)
             val max = habits.platforms.first().second
             habits.platforms.forEach { (platform, share) -> ShareBar(platform.label, share, max) }
