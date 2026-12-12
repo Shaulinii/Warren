@@ -1,22 +1,97 @@
 package ro.warren.demo
 
 import ro.warren.model.ContentItem
+import ro.warren.model.Platform
 import ro.warren.model.RiskCategory
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlin.random.Random
 
 /**
- * Generează un istoric simulat pentru demo: câteva zile normale (tiparul de referință),
- * apoi zile în care feed-ul alunecă treptat spre [RiskCategory.BODY_IMAGE].
+ * Generează un istoric simulat pentru demo: câteva zile normale (din care se construiește
+ * tiparul de referință), apoi zile în care feed-ul alunecă treptat spre [RiskCategory.BODY_IMAGE].
  *
- * Postările generate trec prin același drum ca cele reale (clasificare, salvare),
- * deci demo-ul arată exact ce ar face aplicația în 14 zile.
- *
- * TODO: postările normale și cele de derivă, cu texte realiste în română.
+ * Postările generate NU au etichete: trec prin clasificatorul real, la fel ca cele citite de pe ecran.
+ * Același seed dă mereu același istoric, deci demo-ul arată la fel de fiecare dată.
  */
-class DemoHistoryGenerator {
+class DemoHistoryGenerator(
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val seed: Int = 7,
+) {
+    /**
+     * @param endDate ultima zi din istoric, de obicei azi
+     * @param riskSharePerDay procentul de conținut de risc pentru fiecare zi, în ordine
+     * @param driftTowards categoria spre care alunecă feed-ul
+     */
     fun generate(
-        startDate: LocalDate,
-        days: Int = 14,
+        endDate: LocalDate,
+        riskSharePerDay: List<Double> = DEFAULT_DRIFT_CURVE,
         driftTowards: RiskCategory = RiskCategory.BODY_IMAGE,
-    ): List<ContentItem> = emptyList()
+        itemsPerDay: IntRange = 35..45,
+    ): List<ContentItem> {
+        val riskPosts = requireNotNull(DemoContent.drift[driftTowards]) {
+            "Demo-ul nu are încă texte pentru $driftTowards"
+        }
+        val random = Random(seed)
+        val used = HashSet<String>()
+        val startDate = endDate.minusDays(riskSharePerDay.size - 1L)
+
+        return riskSharePerDay.flatMapIndexed { dayIndex, share ->
+            val date = startDate.plusDays(dayIndex.toLong())
+            val count = random.nextInt(itemsPerDay.first, itemsPerDay.last + 1)
+            val riskCount = Math.round(count * share).toInt()
+            List(count) { i ->
+                val pool = if (i < riskCount) riskPosts else DemoContent.normal
+                uniqueItem(pool, date, random, used)
+            }.shuffled(random).sortedBy { it.seenAtMillis }
+        }
+    }
+
+    /**
+     * Alege o combinație creator + postare nefolosită încă. Baza de date elimină duplicatele,
+     * deci repetările ar scădea numărul de postări din zi.
+     */
+    private fun uniqueItem(
+        pool: List<DemoContent.Post>,
+        date: LocalDate,
+        random: Random,
+        used: MutableSet<String>,
+    ): ContentItem {
+        var attempt = 0
+        while (true) {
+            val post = pool[random.nextInt(pool.size)]
+            val creator = DemoContent.creators[random.nextInt(DemoContent.creators.size)]
+            // După multe încercări, adăugăm „partea N”, ca la seriile de pe TikTok.
+            val description = if (attempt < 50) post.description else "${post.description} (partea ${attempt - 48})"
+            val item = ContentItem(
+                platform = Platform.TIKTOK,
+                creator = creator,
+                description = description,
+                hashtags = post.hashtags,
+                sound = post.sound,
+                seenAtMillis = randomMomentOf(date, random),
+            )
+            if (used.add(item.fingerprint)) return item
+            attempt++
+        }
+    }
+
+    /** Un moment între 15:00 și 22:00, când copiii stau de obicei pe telefon. */
+    private fun randomMomentOf(date: LocalDate, random: Random): Long {
+        val time = LocalTime.of(15, 0).plusSeconds(random.nextLong(7 * 3600L))
+        return date.atTime(time).atZone(zone).toInstant().toEpochMilli()
+    }
+
+    companion object {
+        /**
+         * 14 zile: 5 zile normale (tiparul), apoi alunecare treptată.
+         * Cu pragurile implicite, alerta apare în ziua 10.
+         */
+        val DEFAULT_DRIFT_CURVE = listOf(
+            0.03, 0.02, 0.04, 0.03, 0.03, // tiparul de referință
+            0.05, 0.09, 0.15, 0.22, 0.28, // alunecarea începe
+            0.33, 0.38, 0.42, 0.45,
+        )
+    }
 }

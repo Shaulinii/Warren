@@ -87,7 +87,7 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | ✅ |
 | [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | ✅ |
 | [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
-| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | de implementat |
+| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | ✅ |
 | [`feature/pairing`](feature/pairing/) | asocierea prin QR | de implementat |
 | [`feature/parent`](feature/parent/) | ecranele părintelui | de implementat |
 | [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | parțial |
