@@ -47,7 +47,7 @@ fun ChildStatsCard(summaries: List<DailySummary>, visibility: ChildVisibility) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Feed-ul tău", style = MaterialTheme.typography.titleMedium)
+            Text("Săptămâna ta", style = MaterialTheme.typography.titleMedium)
             if (visibility == ChildVisibility.FULL) {
                 Text(
                     if (days <= 1) "$total postări azi" else "$total postări în ultimele $days zile",

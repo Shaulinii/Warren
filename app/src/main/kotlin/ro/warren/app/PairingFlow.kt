@@ -37,6 +37,8 @@ internal fun PairingFlow(
                 onPaired = { payload ->
                     container.settings.pairId = payload.pairId
                     container.settings.peerPublicKey = payload.parentPublicKey
+                    // Vârsta aleasă de părinte decide designul: Lumea lui Kit sub 11 ani.
+                    container.settings.childAge = payload.age
                     container.announceJoined(payload.pairId)
                     onPaired()
                 },
@@ -61,6 +63,7 @@ internal fun ParentAddChildFlow(
     val cancel = onCancel?.let {
         {
             profile.pendingChildName = null
+            profile.pendingChildAge = null
             container.settings.pendingPairId = null
             it()
         }
@@ -68,15 +71,20 @@ internal fun ParentAddChildFlow(
     val currentName = name
     if (currentName == null) {
         ChildNameScreen(
-            onContinue = { profile.pendingChildName = it; name = it },
+            onContinue = { newName, age ->
+                profile.pendingChildAge = age
+                profile.pendingChildName = newName
+                name = newName
+            },
             onCancel = cancel,
         )
         return
     }
-    val payload = remember { container.parentPairingPayload() }
+    val payload = remember { container.parentPairingPayload(profile.pendingChildAge) }
     val confirm = {
-        profile.addChild(payload.pairId, currentName)
+        profile.addChild(payload.pairId, currentName, payload.age)
         profile.pendingChildName = null
+        profile.pendingChildAge = null
         container.settings.pendingPairId = null
         container.parentHub.sync()
         onAdded(payload.pairId)
@@ -113,12 +121,12 @@ private fun AppContainer.announceJoined(pairId: String) = appScope.launch {
  * Codul QR al părintelui. Cheia părintelui e una singură, pentru toți copiii; fiecare copil primește
  * o pereche nouă (`pairId`). Codul afișat rămâne același dacă aplicația se redeschide înainte de scanare.
  */
-private fun AppContainer.parentPairingPayload(): PairingPayload {
+private fun AppContainer.parentPairingPayload(age: Int?): PairingPayload {
     if (settings.ownPublicKey == null || settings.ownPrivateKey == null) {
         val keys = WarrenKeys.generate()
         settings.ownPublicKey = WarrenKeys.encodePublic(keys.public)
         settings.ownPrivateKey = WarrenKeys.encodePrivate(keys.private)
     }
     val pairId = settings.pendingPairId ?: UUID.randomUUID().toString().also { settings.pendingPairId = it }
-    return PairingPayload(pairId = pairId, parentPublicKey = settings.ownPublicKey!!)
+    return PairingPayload(pairId = pairId, parentPublicKey = settings.ownPublicKey!!, age = age)
 }

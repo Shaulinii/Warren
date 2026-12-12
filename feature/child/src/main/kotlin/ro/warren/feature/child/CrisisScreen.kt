@@ -72,6 +72,6 @@ const val CHILD_HELPLINE = "116111"
 const val EMERGENCY = "112"
 
 /** Deschide aplicația de telefon cu numărul completat. Nu sună singur și nu cere permisiuni. */
-private fun dial(context: Context, number: String) {
+internal fun dial(context: Context, number: String) {
     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

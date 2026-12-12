@@ -4,8 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Un copil asociat prin QR: perechea lui din releu și numele dat de părinte. */
-data class PairedChild(val pairId: String, val name: String)
+/** Un copil asociat prin QR: perechea lui din releu, numele și vârsta date de părinte. */
+data class PairedChild(val pairId: String, val name: String, val age: Int? = null)
 
 /** O notificare primită de părinte, păstrată în istoricul din aplicație. */
 data class StoredNotification(
@@ -43,9 +43,9 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
             return stored
         }
 
-    fun addChild(pairId: String, name: String) {
+    fun addChild(pairId: String, name: String, age: Int? = null) {
         val current = children.filterNot { it.pairId == pairId }
-        writeChildren(current + PairedChild(pairId, name.trim().ifEmpty { DEFAULT_CHILD_NAME }))
+        writeChildren(current + PairedChild(pairId, name.trim().ifEmpty { DEFAULT_CHILD_NAME }, age))
         if (settings.pairId == null) settings.pairId = pairId
     }
 
@@ -67,6 +67,11 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
         set(value) = prefs.edit().apply {
             if (value == null) remove(KEY_PENDING_NAME) else putString(KEY_PENDING_NAME, value)
         }.apply()
+
+    /** Vârsta copilului pentru care e afișat acum codul QR. Intră în QR, ca telefonul copilului să-și aleagă designul. */
+    var pendingChildAge: Int?
+        get() = prefs.getInt(KEY_PENDING_AGE, -1).takeIf { it > 0 }
+        set(value) = prefs.edit().putInt(KEY_PENDING_AGE, value ?: -1).apply()
 
     /** Notificările de derivă se pot opri. Semnalele grave vin mereu. */
     var notifyDrift: Boolean
@@ -94,12 +99,14 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
     fun clear() = prefs.edit().clear().apply()
 
     private fun readChildren(): List<PairedChild> = parseArray(prefs.getString(KEY_CHILDREN, null)) {
-        PairedChild(it.getString("pairId"), it.getString("name"))
+        PairedChild(it.getString("pairId"), it.getString("name"), it.optInt("age", -1).takeIf { age -> age > 0 })
     }
 
     private fun writeChildren(children: List<PairedChild>) {
         val array = JSONArray()
-        children.forEach { array.put(JSONObject().put("pairId", it.pairId).put("name", it.name)) }
+        children.forEach { child ->
+            array.put(JSONObject().put("pairId", child.pairId).put("name", child.name).apply { child.age?.let { put("age", it) } })
+        }
         prefs.edit().putString(KEY_CHILDREN, array.toString()).apply()
     }
 
@@ -139,6 +146,7 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
         private const val KEY_PARENT_NAME = "parent_name"
         private const val KEY_CHILDREN = "children"
         private const val KEY_PENDING_NAME = "pending_child_name"
+        private const val KEY_PENDING_AGE = "pending_child_age"
         private const val KEY_NOTIFY_DRIFT = "notify_drift"
         private const val KEY_NOTIFICATIONS = "notifications"
         private const val KEY_SEEN_AT = "notifications_seen_at"

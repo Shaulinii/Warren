@@ -10,4 +10,6 @@ Paleta vine din identitatea vizuală cu Kit: fundal ovăz, verde-salvie, verde �
 - Ca să se uite după deget, ecranul pune `Modifier.kitGazeSource(gaze)` pe elementul rădăcină și oferă `LocalKitGaze`. Atingerile nu sunt consumate.
 - `KitDrawing.kt` are formele, în coordonatele SVG-ului original (200 × 250).
 
+`KidTheme` (`KidColors`, `KidType.kt`) e tema caldă pentru „Lumea lui Kit”, designul copiilor sub 11 ani: culori de caisă, cer și soare, colțuri foarte rotunde, doar luminoasă. Fontul e Nunito (rotunjit, licență OFL în `NUNITO_OFL.txt`, fișierele în `res/font`), doar aici; restul aplicației păstrează fontul sistemului. `KidComponents.kt` are butonul „jucărie” `ChunkyButton` (muchie mai închisă dedesubt, coboară, se strânge și vibrează la atingere), forma balonului lui Kit (`speechBubbleShape`) și fundalul cu bule moi (`KidBackdrop`). Ideile vin din ghidurile pentru aplicații de copii: puține butoane, mari, cu iconiță, și un răspuns vizibil la fiecare atingere.
+
 `ContentLabels.kt` are numele în română ale subiectelor (`Topic.label`) și ale platformelor (`Platform.label`), folosite și de părinte, și de copil.

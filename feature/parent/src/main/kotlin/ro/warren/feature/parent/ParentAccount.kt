@@ -1,18 +1,22 @@
 package ro.warren.feature.parent
 
+import ro.warren.model.ParentMessage
 import ro.warren.model.RiskCategory
 
-/** O notificare din lista părintelui: ce copil, ce categorie, cât din feed. Fără postări. */
+/** O notificare din lista părintelui: ce copil, ce categorie, cât din feed, sau ce a cerut copilul. Fără postări. */
 data class ParentNotification(
     val id: String,
     val childId: String,
     val childName: String,
     val severe: Boolean,
-    val category: RiskCategory,
+    /** Categoria alertei; null pentru cererile copilului. */
+    val category: RiskCategory?,
     /** Cât din feed e acum categoria, pentru derivă; 0 pentru semnale grave. */
     val share: Double,
     val atMillis: Long,
     val unread: Boolean,
+    /** Ce a cerut copilul el însuși, dacă notificarea vine de la un buton apăsat de el. */
+    val request: ParentMessage.ChildRequest? = null,
 )
 
 /** Profilul părintelui, așa cum îl arată ecranul de setări. */

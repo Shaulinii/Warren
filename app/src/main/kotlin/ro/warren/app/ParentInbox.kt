@@ -30,6 +30,7 @@ internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> 
     return flow {
         var summaries = emptyList<DailySummary>()
         val alerts = mutableListOf<WarrenAlert>()
+        val requests = mutableListOf<ParentMessage.ChildRequest>()
         var messages = 0
         var bytes = 0
         relay.receive(pairId).collect { envelope ->
@@ -43,6 +44,7 @@ internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> 
                     alerts.removeAll { it !is WarrenAlert.SevereSignal }
                 }
                 is ParentMessage.Alert -> if (message.alert !in alerts) alerts += message.alert
+                is ParentMessage.ChildRequest -> if (message !in requests) requests += message
                 null -> return@collect
             }
             emit(
@@ -50,6 +52,7 @@ internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> 
                     summaries = summaries,
                     baseline = detector.buildBaseline(summaries),
                     alerts = alerts.toList(),
+                    requests = requests.sortedBy { it.createdAtMillis },
                     serverView = ServerView(
                         pairId = pairId,
                         messages = messages,

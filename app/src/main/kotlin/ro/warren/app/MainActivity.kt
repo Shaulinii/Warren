@@ -1,13 +1,5 @@
 package ro.warren.app
 
-import androidx.compose.runtime.LaunchedEffect
-
-import kotlinx.coroutines.delay
-
-import java.time.LocalDate
-
-import ro.warren.model.DailySummary
-
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,27 +16,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import ro.warren.collector.CollectorStatus
-import ro.warren.feature.child.ChildHomeScreen
-import ro.warren.feature.child.ParentSettingsScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import ro.warren.model.RiskCategory
-import ro.warren.ai.AiState
 import ro.warren.model.Role
-import ro.warren.model.WarrenAlert
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
@@ -133,143 +113,6 @@ private fun WarrenNavigation(container: AppContainer) {
             onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
         )
     }
-}
-
-@Composable
-private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
-    var screen by rememberSaveable { mutableStateOf(ChildScreen.HOME) }
-    when (screen) {
-        ChildScreen.HOME -> ChildHome(container, onParentSettings = { screen = ChildScreen.UNLOCK })
-        ChildScreen.UNLOCK -> UnlockScreen(
-            title = "PIN-ul părintelui",
-            subtitle = "Setările Warren de pe acest telefon se schimbă doar cu PIN-ul părintelui.",
-            attempts = container.pinAttempts,
-            check = container.settings::checkParentPin,
-            onUnlocked = { screen = ChildScreen.SETTINGS },
-            onCancel = { screen = ChildScreen.HOME },
-        )
-        ChildScreen.SETTINGS -> {
-            val context = LocalContext.current
-            var visibility by remember { mutableStateOf(container.settings.visibility) }
-            ParentSettingsScreen(
-                collectorEnabled = rememberCollectorEnabled(),
-                onEnableCollector = { CollectorStatus.openSettings(context) },
-                onReset = onReset,
-                onBack = { screen = ChildScreen.HOME },
-                visibility = visibility,
-                onVisibilityChange = { container.settings.visibility = it; visibility = it },
-                aiSetting = { AiSetting(container) },
-            )
-        }
-    }
-}
-
-private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
-
-@Composable
-private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val enabled = rememberCollectorEnabled()
-    val recentPosts = remember { container.repository.recent(5) }
-    val recent by recentPosts.collectAsState(initial = emptyList())
-    val aiState by container.ai.state.collectAsState()
-    var reportStatus by remember { mutableStateOf<String?>(null) }
-    // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
-    var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val today = LocalDate.now()
-            stats = runCatching { container.repository.dailySummaries(today.minusDays(6), today) }.getOrDefault(stats)
-            delay(3_000)
-        }
-    }
-    ChildHomeScreen(
-        collectorEnabled = enabled,
-        onEnableCollector = { CollectorStatus.openSettings(context) },
-        onSimulateSevereSignal = if (BuildConfig.DEBUG) {
-            { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
-        } else null,
-        onParentSettings = onParentSettings,
-        onSendReport = {
-            reportStatus = "Se trimite…"
-            scope.launch {
-                reportStatus = runCatching { container.sendReportToParent() }.fold(
-                    onSuccess = { sent ->
-                        if (sent == null) "Încă nu sunt postări de trimis."
-                        else "Trimis criptat: ${sent.items} postări din ${sent.days} zile, ca procente pe categorii."
-                    },
-                    onFailure = { "Releul nu răspunde. Încearcă din nou." },
-                )
-            }
-        },
-        reportStatus = reportStatus,
-        onLoadDemoHistory = if (BuildConfig.DEBUG) {
-            {
-                reportStatus = "Se adaugă istoricul demo…"
-                scope.launch {
-                    reportStatus = runCatching { container.loadDemoHistoryAndSend() }.fold(
-                        onSuccess = { sent ->
-                            if (sent == null) "Telefonul nu e asociat cu un părinte."
-                            else "Istoric demo trimis criptat: ${sent.items} postări din ${sent.days} zile."
-                        },
-                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
-                    )
-                }
-            }
-        } else null,
-        onStreamExtremismDemo = if (BuildConfig.DEBUG) {
-            {
-                reportStatus = "Pornește demo-ul…"
-                scope.launch {
-                    reportStatus = runCatching {
-                        container.streamExtremismDemo(onProgress = { added, total -> reportStatus = "Demo extremism: $added / $total postări" })
-                    }.fold(
-                        onSuccess = { sent ->
-                            if (sent == null) "Telefonul nu e asociat cu un părinte."
-                            else "Demo extremism gata: ${sent.items} postări din ${sent.days} zile, trimise criptat."
-                        },
-                        onFailure = { "Demo-ul s-a oprit: ${it.message}" },
-                    )
-                }
-            }
-        } else null,
-        onRemoveDemoHistory = if (BuildConfig.DEBUG) {
-            {
-                reportStatus = "Se șterge istoricul demo…"
-                scope.launch {
-                    reportStatus = runCatching { container.removeDemoHistoryAndSend() }.fold(
-                        onSuccess = { (removed, sent) ->
-                            "Am șters $removed postări demo. " +
-                                (sent?.let { "Părintele vede acum doar datele reale: ${it.items} postări din ${it.days} zile." }
-                                    ?: "Nu mai sunt postări reale de trimis.")
-                        },
-                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
-                    )
-                }
-            }
-        } else null,
-        stats = stats,
-        visibility = container.settings.visibility,
-        recentPosts = if (BuildConfig.DEBUG) recent else null,
-        aiEnabled = aiState == AiState.Ready,
-    )
-}
-
-/**
- * Colectarea merge doar dacă Warren e bifat în setările de accesibilitate ȘI serviciul rulează.
- * Setarea se verifică din nou la întoarcerea din setări; starea serviciului vine live.
- */
-@Composable
-private fun rememberCollectorEnabled(): Boolean {
-    val context = LocalContext.current
-    var listed by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
-    LifecycleResumeEffect(Unit) {
-        listed = CollectorStatus.isEnabled(context)
-        onPauseOrDispose { }
-    }
-    val running by CollectorStatus.running.collectAsState()
-    return listed && running
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. */

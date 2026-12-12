@@ -90,10 +90,11 @@ private fun NotificationCard(notification: ParentNotification, now: Long, onClic
 }
 
 private val ParentNotification.title: String
-    get() = if (severe) "Semnal grav: ${category.label}" else "Feed-ul alunecă spre ${category.label}"
+    get() = request?.parentTitle(childName)
+        ?: if (severe) "Semnal grav: ${category?.label}" else "Feed-ul alunecă spre ${category?.label}"
 
 private val ParentNotification.body: String
-    get() = if (severe) {
+    get() = request?.parentBody() ?: if (severe) {
         "Pe telefon s-a deschis ecranul de sprijin. Vorbește cu copilul cât mai curând."
     } else {
         "Acum ${percent(share)} din feed, câteva zile la rând. Vezi graficul și ghidul de conversație."

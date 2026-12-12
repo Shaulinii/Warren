@@ -109,8 +109,12 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
         ParentChildProfile(
             id = child.pairId,
             name = child.name,
-            subtitle = if (demo != null) "Mod demo · 14 zile" else "Telefon conectat prin QR",
-            report = demo ?: reports[child.pairId],
+            subtitle = listOfNotNull(
+                child.age?.let { "$it ani" },
+                if (demo != null) "Mod demo · 14 zile" else "Telefon conectat prin QR",
+            ).joinToString(" · "),
+            // Cererile copilului vin mereu live, și peste istoricul demo.
+            report = demo?.copy(requests = reports[child.pairId]?.requests.orEmpty()) ?: reports[child.pairId],
             demoLoaded = demo != null,
         )
     } + ParentChildProfile(EXAMPLE_CHILD_ID, "Mara", "Profil exemplu · demo", exampleReport, isDemo = true)
@@ -147,7 +151,9 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
 }
 
 private fun StoredNotification.toUi(names: Map<String, String>, seenAt: Long): ParentNotification? {
-    val category = RiskCategory.entries.firstOrNull { it.name == category } ?: return null
+    val request = parseStoredRequest(category, atMillis)
+    val category = RiskCategory.entries.firstOrNull { it.name == category }
+    if (category == null && request == null) return null
     return ParentNotification(
         id = key,
         childId = pairId,
@@ -157,5 +163,6 @@ private fun StoredNotification.toUi(names: Map<String, String>, seenAt: Long): P
         share = share,
         atMillis = atMillis,
         unread = atMillis > seenAt,
+        request = request,
     )
 }

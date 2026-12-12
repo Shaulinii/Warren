@@ -7,12 +7,13 @@ Părintele generează o pereche de chei P-256 și un `pairId`, le afișează în
 ## Formatul codului QR
 
 ```text
-warren://pair?v=1&id=<pairId>&pk=<cheia publică a părintelui>
+warren://pair?v=1&id=<pairId>&pk=<cheia publică a părintelui>[&age=<vârsta>]
 ```
 
 - `v`: versiunea formatului (`1`; orice altă versiune este refuzată).
 - `id`: identificatorul perechii (`pairId`, UUID aleator generat de părinte).
 - `pk`: cheia publică P-256 a părintelui (91 de octeți, codată X.509) în Base64 URL-safe fără `=` la final (122 de caractere). Cheia privată rămâne exclusiv pe telefonul părintelui.
+- `age` (opțional): vârsta copilului, 3–18, aleasă de părinte în `ChildNameScreen`. Telefonul copilului o salvează și alege designul. Un cod fără `age` rămâne valid; o vârstă greșită e refuzată.
 
 ## Fișiere și roluri
 

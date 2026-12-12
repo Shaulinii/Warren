@@ -2,6 +2,7 @@ package ro.warren.feature.parent
 
 import ro.warren.model.Baseline
 import ro.warren.model.DailySummary
+import ro.warren.model.ParentMessage
 import ro.warren.model.RiskCategory
 import ro.warren.model.WarrenAlert
 
@@ -15,6 +16,8 @@ data class ParentReport(
     val alerts: List<WarrenAlert>,
     /** Ce a trecut prin server ca să ajungă raportul aici, sau null dacă raportul nu a venit prin rețea. */
     val serverView: ServerView? = null,
+    /** Ce a cerut copilul el însuși (ajutor, o discuție, starea lui), cea mai recentă ultima. */
+    val requests: List<ParentMessage.ChildRequest> = emptyList(),
 ) {
     val driftAlert: WarrenAlert.Drift? get() = alerts.filterIsInstance<WarrenAlert.Drift>().maxByOrNull { it.currentShare }
 

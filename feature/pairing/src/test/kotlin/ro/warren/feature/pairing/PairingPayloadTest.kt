@@ -98,6 +98,27 @@ class PairingPayloadTest {
     }
 
     @Test
+    fun `varsta copilului trece prin QR`() {
+        val original = PairingPayload("pereche", validPublicKeyBytes(), age = 8)
+        assertEquals(8, PairingPayload.decode(original.encode())?.age)
+        assertEquals(original, PairingPayload.decode(original.encode()))
+    }
+
+    @Test
+    fun `codul fara varsta se citeste in continuare`() {
+        val decoded = PairingPayload.decode("warren://pair?v=1&id=abc&pk=${validEncodedKey()}")
+        assertNotNull(decoded)
+        assertNull(decoded!!.age)
+    }
+
+    @Test
+    fun `varsta gresita e refuzata`() {
+        listOf("x", "0", "40", "").forEach { age ->
+            assertNull(age, PairingPayload.decode("warren://pair?v=1&id=abc&pk=${validEncodedKey()}&age=$age"))
+        }
+    }
+
+    @Test
     fun `demo produce un payload care se decodeaza corect`() {
         val demo = PairingPayload.demo()
         val decoded = PairingPayload.decode(demo.encode())

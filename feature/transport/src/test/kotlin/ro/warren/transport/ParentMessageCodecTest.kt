@@ -3,6 +3,8 @@ package ro.warren.transport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import ro.warren.model.ChildMood
+import ro.warren.model.ChildRequestKind
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
 import ro.warren.model.Platform
@@ -52,6 +54,18 @@ class ParentMessageCodecTest {
         )
     }
 
+    @Test fun `cerere de ajutor`() = roundTrip(ParentMessage.ChildRequest(ChildRequestKind.HELP, 1_765_000_000_000))
+
+    @Test fun `vreau sa vorbim`() = roundTrip(ParentMessage.ChildRequest(ChildRequestKind.TALK, 7))
+
+    @Test fun `starea impartita de copil`() =
+        roundTrip(ParentMessage.ChildRequest(ChildRequestKind.MOOD, 9, ChildMood.SAD))
+
+    @Test fun `cererea contine doar tipul si ora`() = assertEquals(
+        "WARREN1\nREQUEST HELP 5",
+        ParentMessageCodec.encode(ParentMessage.ChildRequest(ChildRequestKind.HELP, 5)).toString(Charsets.UTF_8),
+    )
+
     @Test fun `raport gol`() = roundTrip(ParentMessage.DailyReport(emptyList()))
 
     @Test fun `nu contine nimic in afara de categorii si cifre`() {
@@ -72,6 +86,9 @@ class ParentMessageCodecTest {
             "WARREN1\nDAY 2026-13-01 4 - -",
             "WARREN1\nDAY 2026-12-01 4 BODY_IMAGE - extra",
             "WARREN1\nPING",
+            "WARREN1\nREQUEST MOOD 1",
+            "WARREN1\nREQUEST HELP 1 SAD",
+            "WARREN1\nREQUEST PANIC 1",
         ).forEach { assertNull(it, ParentMessageCodec.decode(it.toByteArray())) }
     }
 }
