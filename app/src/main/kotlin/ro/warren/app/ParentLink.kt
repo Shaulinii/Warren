@@ -48,21 +48,34 @@ internal suspend fun AppContainer.sendReportToParent(days: Long = 14, today: Loc
 
 /**
  * Cât timp procesul trăiește (serviciul de accesibilitate îl ține pornit), telefonul copilului
- * trimite raportul la fiecare [periodMillis], dar doar dacă s-a schimbat ceva de la ultima trimitere.
+ * verifică la fiecare [checkMillis] câte postări are și trimite raportul de îndată ce s-au strâns
+ * [batchSize] postări noi. Restul, sub [batchSize], pleacă oricum după cel mult [maxWaitMillis].
  */
-internal fun AppContainer.startChildReports(periodMillis: Long = 60_000) = appScope.launch {
+internal fun AppContainer.startChildReports(
+    batchSize: Int = 5,
+    checkMillis: Long = 3_000,
+    maxWaitMillis: Long = 60_000,
+) = appScope.launch {
     var lastItems = -1
+    var lastSentAt = 0L
     while (true) {
         if (settings.role == Role.CHILD && settings.isPaired) {
             runCatching {
                 val today = LocalDate.now()
                 val items = repository.dailySummaries(today.minusDays(13), today).sumOf { it.totalItems }
-                if (items != lastItems) {
-                    sendReportToParent()?.let { lastItems = it.items; Log.i("Warren", "Raport trimis: ${it.items} postări, ${it.days} zile") }
+                val now = System.currentTimeMillis()
+                val due = lastItems < 0 || kotlin.math.abs(items - lastItems) >= batchSize ||
+                    (items != lastItems && now - lastSentAt >= maxWaitMillis)
+                if (due) {
+                    sendReportToParent()?.let {
+                        lastItems = it.items
+                        lastSentAt = now
+                        Log.i("Warren", "Raport trimis: ${it.items} postări, ${it.days} zile")
+                    }
                 }
             }.onFailure { Log.w("Warren", "Releul nu răspunde: ${it.message}") }
         }
-        delay(periodMillis)
+        delay(checkMillis)
     }
 }
 
