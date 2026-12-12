@@ -41,6 +41,9 @@ class AppContainer(context: Context) {
     val transport: AlertTransport = InMemoryTransport()
     val demo = DemoHistoryGenerator()
 
+    /** Încercările de PIN, ținute la nivel de aplicație ca blocarea să nu dispară la rotirea ecranului. */
+    val pinAttempts = PinAttempts()
+
     val severeSignals = SevereSignalHandler(context.applicationContext)
 
     val pipeline = ContentPipeline(classifier, repository, appScope, severeSignals::handle)
