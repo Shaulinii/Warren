@@ -36,6 +36,10 @@ import kotlinx.coroutines.withContext
 import ro.warren.model.RiskCategory
 import ro.warren.model.Role
 import ro.warren.model.WarrenAlert
+import java.time.LocalDate
+import ro.warren.model.DailySummary
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
@@ -108,7 +112,18 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
             onUnlocked = { screen = ChildScreen.SETTINGS },
             onCancel = { screen = ChildScreen.HOME },
         )
-        ChildScreen.SETTINGS -> ParentSettingsScreen(onReset = onReset, onBack = { screen = ChildScreen.HOME })
+        ChildScreen.SETTINGS -> {
+            val context = LocalContext.current
+            var visibility by remember { mutableStateOf(container.settings.visibility) }
+            ParentSettingsScreen(
+                collectorEnabled = rememberCollectorEnabled(),
+                onEnableCollector = { CollectorStatus.openSettings(context) },
+                onReset = onReset,
+                onBack = { screen = ChildScreen.HOME },
+                visibility = visibility,
+                onVisibilityChange = { container.settings.visibility = it; visibility = it },
+            )
+        }
     }
 }
 
@@ -119,16 +134,18 @@ private fun ParentHome(container: AppContainer) {
     val scope = rememberCoroutineScope()
     var report by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
+    fun load(build: suspend AppContainer.() -> ParentReport) {
+        loading = true
+        scope.launch {
+            report = withContext(Dispatchers.Default) { container.build() }
+            loading = false
+        }
+    }
     ParentHomeScreen(
         report = report,
         loading = loading,
-        onLoadDemo = {
-            loading = true
-            scope.launch {
-                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
-                loading = false
-            }
-        },
+        onLoadDemo = { load { buildDemoReport() } },
+        onLoadLive = { load { buildLiveReport() } },
         onClear = { report = null },
     )
 }
@@ -136,11 +153,14 @@ private fun ParentHome(container: AppContainer) {
 @Composable
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
-    // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
-    LifecycleResumeEffect(Unit) {
-        enabled = CollectorStatus.isEnabled(context)
-        onPauseOrDispose { }
+    val enabled = rememberCollectorEnabled()
+    // Postările se schimbă cât timp copilul derulează; rezumatul zilei se recalculează după ele.
+    val recentPosts = remember { container.repository.recent(5) }
+    val recent by recentPosts.collectAsState(initial = emptyList())
+    var today by remember { mutableStateOf<DailySummary?>(null) }
+    LaunchedEffect(recent) {
+        val date = LocalDate.now()
+        today = container.repository.dailySummaries(date, date).firstOrNull()
     }
     ChildHomeScreen(
         collectorEnabled = enabled,
@@ -149,7 +169,26 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
         } else null,
         onParentSettings = onParentSettings,
+        today = today,
+        visibility = container.settings.visibility,
+        recentPosts = if (BuildConfig.DEBUG) recent else null,
     )
+}
+
+/**
+ * Colectarea merge doar dacă Warren e bifat în setările de accesibilitate ȘI serviciul rulează.
+ * Setarea se verifică din nou la întoarcerea din setări; starea serviciului vine live.
+ */
+@Composable
+private fun rememberCollectorEnabled(): Boolean {
+    val context = LocalContext.current
+    var listed by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    LifecycleResumeEffect(Unit) {
+        listed = CollectorStatus.isEnabled(context)
+        onPauseOrDispose { }
+    }
+    val running by CollectorStatus.running.collectAsState()
+    return listed && running
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. */

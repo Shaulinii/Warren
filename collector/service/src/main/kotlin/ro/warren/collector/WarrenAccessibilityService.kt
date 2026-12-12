@@ -1,6 +1,7 @@
 package ro.warren.collector
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,6 +25,11 @@ class WarrenAccessibilityService : AccessibilityService() {
     private var pendingPackage: String? = null
     private var pendingSince = 0L
     private var lastFingerprint: String? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        CollectorStatus.markRunning(true)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
@@ -65,7 +71,13 @@ class WarrenAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        CollectorStatus.markRunning(false)
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
+        CollectorStatus.markRunning(false)
         handler.removeCallbacks(parseRunnable)
         super.onDestroy()
     }
