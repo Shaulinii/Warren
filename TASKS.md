@@ -43,11 +43,11 @@ Tu ții firul: ce intră în `main`, cum curge demo-ul, cine vorbește când.
 Tu faci ca Warren să „vadă” corect. Dacă parserul ratează, tot restul arată gol.
 
 - [ ] 🔴 **Verifică parserul TikTok pe versiunea de pe POCO**, chiar înainte de prezentare. TikTok își schimbă des id-urile. Verifici în `adb logcat -s WarrenCollector` că apar autorul, descrierea și hashtag-urile.
-- [ ] 🔴 **Hashtag-urile lipite trebuie să se potrivească.**
+- [x] 🔴 **Hashtag-urile lipite trebuie să se potrivească.**
   - Etichete ca `#whatieatinaday`, `#wieiad`, `#caloriedeficit` și `#skinnytok` ar trebui să intre la `BODY_IMAGE`.
   - Acum unele trec ca „Altele”: la test, 80% din feed a ieșit „Altele”.
   - Faci câteva teste unitare cu descrieri reale.
-  - *Parțial (PR #16):* `#whatieatinaday` și `#skinnytok` intră deja la `BODY_IMAGE`; `#wieiad` și `#caloriedeficit` încă nu.
+  - *Gata:* toate patru intră la `BODY_IMAGE`, cu teste în `KeywordClassifierTest`.
 - [ ] 🟡 **Mai puțin „Altele”.**
   - Cuvinte-cheie pentru temele care apar des: mâncare, gătit, mașini, bricolaj, animale.
   - Un feed cu 80% „Altele” arată prost în grafic.
