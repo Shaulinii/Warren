@@ -53,6 +53,22 @@ class DemoHistoryGenerator(
     }
 
     /**
+     * O rafală de [count] postări de risc pentru o singură zi, toate pe TikTok, diferite de [exclude]
+     * (de obicei istoricul generat înainte). Pentru demo-ul „live”, peste postările reale ale zilei.
+     */
+    fun riskBurst(
+        date: LocalDate,
+        category: RiskCategory,
+        count: Int,
+        exclude: Collection<ContentItem> = emptyList(),
+    ): List<ContentItem> {
+        val pool = requireNotNull(DemoContent.drift[category]) { "Demo-ul nu are încă texte pentru $category" }
+        val random = Random(seed + 1)
+        val used = exclude.mapTo(HashSet()) { it.fingerprint }
+        return List(count) { uniqueItem(pool, date, random, used) }.sortedBy { it.seenAtMillis }
+    }
+
+    /**
      * Alege o combinație creator + postare nefolosită încă. Baza de date elimină duplicatele,
      * deci repetările ar scădea numărul de postări din zi.
      */

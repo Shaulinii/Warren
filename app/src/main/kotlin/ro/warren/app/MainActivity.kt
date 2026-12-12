@@ -220,6 +220,22 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
                 }
             }
         } else null,
+        onStreamExtremismDemo = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Pornește demo-ul…"
+                scope.launch {
+                    reportStatus = runCatching {
+                        container.streamExtremismDemo(onProgress = { added, total -> reportStatus = "Demo extremism: $added / $total postări" })
+                    }.fold(
+                        onSuccess = { sent ->
+                            if (sent == null) "Telefonul nu e asociat cu un părinte."
+                            else "Demo extremism gata: ${sent.items} postări din ${sent.days} zile, trimise criptat."
+                        },
+                        onFailure = { "Demo-ul s-a oprit: ${it.message}" },
+                    )
+                }
+            }
+        } else null,
         onRemoveDemoHistory = if (BuildConfig.DEBUG) {
             {
                 reportStatus = "Se șterge istoricul demo…"

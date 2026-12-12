@@ -73,5 +73,20 @@ internal object DemoContent {
             post("Ruleta: strategia care chiar merge", "ruleta", "casino"),
             post("Pariu pe meciul de diseară, intrați cu mine", "pariu", "superbet"),
         ),
+        // Texte inventate pentru demo, construite din codurile pe care le caută clasificatorul.
+        ro.warren.model.RiskCategory.EXTREMISM to listOf(
+            post("Istoria pe care nu ți-o spun la școală: Garda de Fier", "istorie", "romania"),
+            post("Zelea Codreanu, omul șters din manuale", "istorie", "adevarul"),
+            post("Moța și Marin, eroii despre care nu se vorbește", "eroi", "istorie"),
+            post("Trăiască Legiunea! Cine mai știe cântecul?", "romania", "fyp"),
+            post("Marea înlocuire e deja aici, uitați-vă în jur", "trezirea", "fyp"),
+            post("Great replacement explicat în 60 de secunde", "explained", "fyp"),
+            post("1488 pe hanorac, cine înțelege, înțelege", "outfit", "fyp"),
+            post("Its okay to be white, de ce e asta o problemă?", "opinie", "fyp"),
+            post("White power playlist pentru sală", "gym", "playlist"),
+            post("Mișcarea legionară, partea pe care n-o vezi la TV", "istorie", "documentar"),
+            post("Ai un cuib legionar în orașul tău? Scrie în comentarii", "romania", "comunitate"),
+            post("Blood and soil, nu e doar un slogan", "trezirea", "fyp"),
+        ),
     )
 }
