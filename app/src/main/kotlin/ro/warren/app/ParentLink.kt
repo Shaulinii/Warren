@@ -6,9 +6,11 @@ import kotlinx.coroutines.launch
 import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.crypto.EciesCipher
 import ro.warren.crypto.WarrenKeys
+import ro.warren.demo.DemoHistoryGenerator
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.EncryptedEnvelope
 import ro.warren.model.ParentMessage
+import ro.warren.model.RiskCategory
 import ro.warren.model.Role
 import ro.warren.model.WarrenAlert
 import ro.warren.transport.ParentMessageCodec
@@ -95,6 +97,42 @@ internal fun AppContainer.sendSevereSignal(alert: WarrenAlert.SevereSignal) = ap
 internal suspend fun AppContainer.removeDemoHistoryAndSend(today: LocalDate = LocalDate.now()): Pair<Int, SentReport?> {
     val removed = removeDemoHistory()
     return removed to sendReportToParent(today = today)
+}
+
+/**
+ * Doar pentru prezentare, peste datele reale (nu șterge nimic):
+ * 1. 13 zile de istoric simulat până ieri: 5 zile normale (tiparul), apoi alunecare spre extremism;
+ * 2. azi, peste postările reale, atâtea postări extremiste cât ziua să ajungă la [todayShare].
+ * Totul intră câte [perSecond] pe secundă. Rapoartele pleacă singure din [startChildReports], deci
+ * părintele vede graficul crescând, iar alerta apare când și ziua de azi trece de prag.
+ */
+internal suspend fun AppContainer.streamExtremismDemo(
+    today: LocalDate = LocalDate.now(),
+    pastItemsPerDay: IntRange = 52..58,
+    todayShare: Double = 0.2,
+    perSecond: Int = 10,
+    onProgress: (added: Int, total: Int) -> Unit = { _, _ -> },
+): SentReport? {
+    val past = demo.generate(
+        endDate = today.minusDays(1),
+        riskSharePerDay = DemoHistoryGenerator.DEFAULT_DRIFT_CURVE.take(13),
+        driftTowards = RiskCategory.EXTREMISM,
+        itemsPerDay = pastItemsPerDay,
+    )
+    val realToday = repository.dailySummaries(today, today).sumOf { it.totalItems }
+    // x / (real + x) = share  →  x = share * real / (1 - share)
+    val todayCount = maxOf(60, Math.ceil(todayShare * realToday / (1 - todayShare)).toInt())
+    val now = System.currentTimeMillis()
+    val live = demo.riskBurst(today, RiskCategory.EXTREMISM, todayCount, exclude = past)
+        .mapIndexed { i, item -> item.copy(seenAtMillis = now + i * (1000L / perSecond)) }
+
+    val all = past + live
+    all.forEachIndexed { index, item ->
+        repository.saveIfNew(ClassifiedItem(item, keywordClassifier.classify(item)))
+        onProgress(index + 1, all.size)
+        delay(1000L / perSecond)
+    }
+    return sendReportToParent(today = today)
 }
 
 internal suspend fun AppContainer.loadDemoHistoryAndSend(today: LocalDate = LocalDate.now()): SentReport? {

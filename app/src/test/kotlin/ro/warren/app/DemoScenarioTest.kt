@@ -93,4 +93,31 @@ class DemoScenarioTest {
         assertTrue(start.map { it.diversity!! }.average() - end.map { it.diversity!! }.average() > 0.08)
         assertEquals(setOf(Platform.TIKTOK, Platform.YOUTUBE, Platform.INSTAGRAM), days.flatMap { it.platformCounts.keys }.toSet())
     }
+
+    @Test
+    fun `demo-ul de extremism peste datele reale de azi da alerta`() {
+        val generator = DemoHistoryGenerator(zone)
+        val past = generator.generate(
+            endDate = today.minusDays(1), riskSharePerDay = DemoHistoryGenerator.DEFAULT_DRIFT_CURVE.take(13),
+            driftTowards = RiskCategory.EXTREMISM, itemsPerDay = 52..58,
+        )
+        // 1550 de postări reale azi, fără extremism, ca pe telefonul de test.
+        val real = List(1550) { i ->
+            ContentItem(Platform.TIKTOK, "@real$i", "peisaj de iarna $i", emptyList(), null,
+                today.atTime(12, 0).atZone(zone).toInstant().toEpochMilli() + i)
+        }
+        val live = generator.riskBurst(today, RiskCategory.EXTREMISM, 388, exclude = past)
+        assertEquals(388, live.size)
+        assertTrue((past + live).map { it.fingerprint }.distinct().size == past.size + live.size)
+
+        val classified = (past + real + live).map { ClassifiedItem(it, classifier.classify(it)) }
+        assertTrue(live.all { RiskCategory.EXTREMISM in classifier.classify(it).risks })
+        val (_, alerts) = SustainedDriftDetector().analyze(DailySummaries.of(classified, zone), 0L)
+        assertTrue(alerts.toString(), alerts.any { it.category == RiskCategory.EXTREMISM })
+
+        // Fără postările live, azi diluează deriva și alerta nu apare: semnul apare doar când intră ele.
+        val withoutLive = (past + real).map { ClassifiedItem(it, classifier.classify(it)) }
+        val (_, none) = SustainedDriftDetector().analyze(DailySummaries.of(withoutLive, zone), 0L)
+        assertTrue(none.none { it.category == RiskCategory.EXTREMISM })
+    }
 }

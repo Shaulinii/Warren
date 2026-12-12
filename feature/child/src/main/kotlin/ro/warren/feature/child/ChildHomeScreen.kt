@@ -37,6 +37,8 @@ fun ChildHomeScreen(
     reportStatus: String? = null,
     /** Doar pentru prezentare: adaugă 14 zile de istoric simulat și trimite raportul. `null` îl ascunde. */
     onLoadDemoHistory: (() -> Unit)? = null,
+    /** Doar pentru prezentare: adaugă live, peste datele reale, ~1000 de postări cu derivă spre extremism. */
+    onStreamExtremismDemo: (() -> Unit)? = null,
     /** Doar pentru prezentare: scoate istoricul simulat; părintele vede din nou doar datele reale. */
     onRemoveDemoHistory: (() -> Unit)? = null,
     /** Rezumatele zilnice de pe acest telefon, pentru raportul propriu al copilului. */
@@ -80,6 +82,9 @@ fun ChildHomeScreen(
         }
         if (onLoadDemoHistory != null) {
             OutlinedButton(onClick = onLoadDemoHistory) { Text("Demo: adaugă 14 zile de istoric") }
+        }
+        if (onStreamExtremismDemo != null) {
+            OutlinedButton(onClick = onStreamExtremismDemo) { Text("Demo: derivă spre extremism, live") }
         }
         if (onRemoveDemoHistory != null) {
             OutlinedButton(onClick = onRemoveDemoHistory) { Text("Demo: șterge istoricul demo") }
