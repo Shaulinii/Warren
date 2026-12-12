@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.crypto.EciesCipher
 import ro.warren.crypto.WarrenKeys
+import ro.warren.model.ClassifiedItem
 import ro.warren.model.EncryptedEnvelope
 import ro.warren.model.ParentMessage
 import ro.warren.model.Role
@@ -72,4 +73,13 @@ internal fun AppContainer.sendSevereSignal(alert: WarrenAlert.SevereSignal) = ap
         if (ok) return@launch
         delay(2_000L * (attempt + 1))
     }
+}
+
+/**
+ * Doar pentru prezentare: pune în baza locală a copilului 14 zile de istoric simulat (cu derivă),
+ * lângă postările reale, apoi trimite raportul pe drumul real, prin releu.
+ */
+internal suspend fun AppContainer.loadDemoHistoryAndSend(today: LocalDate = LocalDate.now()): SentReport? {
+    demo.generate(endDate = today).forEach { repository.saveIfNew(ClassifiedItem(it, classifier.classify(it))) }
+    return sendReportToParent(today = today)
 }

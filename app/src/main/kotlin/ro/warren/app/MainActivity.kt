@@ -167,6 +167,20 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             }
         },
         reportStatus = reportStatus,
+        onLoadDemoHistory = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Se adaugă istoricul demo…"
+                scope.launch {
+                    reportStatus = runCatching { container.loadDemoHistoryAndSend() }.fold(
+                        onSuccess = { sent ->
+                            if (sent == null) "Telefonul nu e asociat cu un părinte."
+                            else "Istoric demo trimis criptat: ${sent.items} postări din ${sent.days} zile."
+                        },
+                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                    )
+                }
+            }
+        } else null,
     )
 }
 
