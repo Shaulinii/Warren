@@ -29,7 +29,11 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsStore(context)
-    val repository: ContentRepository = RoomContentRepository.create(context)
+    private val roomRepository = RoomContentRepository.create(context)
+    val repository: ContentRepository = roomRepository
+
+    /** Scoate din baza locală postările generate de demo. Cele reale rămân. */
+    suspend fun removeDemoHistory(): Int = roomRepository.deleteByCreators(demo.creators)
 
     val parsers: List<PlatformParser> = listOf(
         TikTokParser(),

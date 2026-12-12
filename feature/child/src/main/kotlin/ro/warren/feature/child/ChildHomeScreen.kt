@@ -33,6 +33,8 @@ fun ChildHomeScreen(
     reportStatus: String? = null,
     /** Doar pentru prezentare: adaugă 14 zile de istoric simulat și trimite raportul. `null` îl ascunde. */
     onLoadDemoHistory: (() -> Unit)? = null,
+    /** Doar pentru prezentare: scoate istoricul simulat; părintele vede din nou doar datele reale. */
+    onRemoveDemoHistory: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -57,6 +59,9 @@ fun ChildHomeScreen(
         }
         if (onLoadDemoHistory != null) {
             OutlinedButton(onClick = onLoadDemoHistory) { Text("Demo: adaugă 14 zile de istoric") }
+        }
+        if (onRemoveDemoHistory != null) {
+            OutlinedButton(onClick = onRemoveDemoHistory) { Text("Demo: șterge istoricul demo") }
         }
         if (onSimulateSevereSignal != null) {
             OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }

@@ -79,6 +79,11 @@ internal fun AppContainer.sendSevereSignal(alert: WarrenAlert.SevereSignal) = ap
  * Doar pentru prezentare: pune în baza locală a copilului 14 zile de istoric simulat (cu derivă),
  * lângă postările reale, apoi trimite raportul pe drumul real, prin releu.
  */
+internal suspend fun AppContainer.removeDemoHistoryAndSend(today: LocalDate = LocalDate.now()): Pair<Int, SentReport?> {
+    val removed = removeDemoHistory()
+    return removed to sendReportToParent(today = today)
+}
+
 internal suspend fun AppContainer.loadDemoHistoryAndSend(today: LocalDate = LocalDate.now()): SentReport? {
     demo.generate(endDate = today).forEach { repository.saveIfNew(ClassifiedItem(it, classifier.classify(it))) }
     return sendReportToParent(today = today)

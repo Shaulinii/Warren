@@ -181,6 +181,21 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
                 }
             }
         } else null,
+        onRemoveDemoHistory = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Se șterge istoricul demo…"
+                scope.launch {
+                    reportStatus = runCatching { container.removeDemoHistoryAndSend() }.fold(
+                        onSuccess = { (removed, sent) ->
+                            "Am șters $removed postări demo. " +
+                                (sent?.let { "Părintele vede acum doar datele reale: ${it.items} postări din ${it.days} zile." }
+                                    ?: "Nu mai sunt postări reale de trimis.")
+                        },
+                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                    )
+                }
+            }
+        } else null,
     )
 }
 
