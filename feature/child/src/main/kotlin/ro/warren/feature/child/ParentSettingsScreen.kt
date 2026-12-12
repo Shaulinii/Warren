@@ -17,14 +17,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import ro.warren.model.ChildVisibility
 
 /**
  * Setările de pe telefonul copilului, deschise doar după PIN-ul părintelui.
  *
- * TODO: alegerea vizibilității (ChildVisibility) și a vârstei.
+ * Aici părintele alege și cât vede copilul din propriul feed ([ChildVisibility]).
+ *
+ * TODO: alegerea vârstei.
  */
 @Composable
-fun ParentSettingsScreen(onReset: () -> Unit, onBack: () -> Unit) {
+fun ParentSettingsScreen(
+    onReset: () -> Unit,
+    onBack: () -> Unit,
+    visibility: ChildVisibility = ChildVisibility.MINIMAL,
+    onVisibilityChange: ((ChildVisibility) -> Unit)? = null,
+) {
     var confirming by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -35,6 +46,15 @@ fun ParentSettingsScreen(onReset: () -> Unit, onBack: () -> Unit) {
             "Ai deschis setările cu PIN-ul tău. Copilul nu poate opri sau reseta Warren fără el.",
             style = MaterialTheme.typography.bodyLarge,
         )
+        if (onVisibilityChange != null) {
+            Text("Ce vede copilul din propriul feed", style = MaterialTheme.typography.titleMedium)
+            ChildVisibility.entries.forEach { option ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = option == visibility, onClick = { onVisibilityChange(option) })
+                    Text(option.description, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if (!confirming) {
             Button(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Resetează Warren pe acest telefon")
@@ -54,3 +74,10 @@ fun ParentSettingsScreen(onReset: () -> Unit, onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("Înapoi") }
     }
 }
+
+private val ChildVisibility.description: String
+    get() = when (this) {
+        ChildVisibility.MINIMAL -> "Nimic, doar ecranul de criză"
+        ChildVisibility.PARTIAL -> "Sugestii, fără cifre"
+        ChildVisibility.FULL -> "Tot: categorii, procente și sugestii"
+    }

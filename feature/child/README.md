@@ -6,8 +6,8 @@
   - un cerc de respirație (`BreathingCircle`, 4 secunde inspiră, 4 secunde expiră);
   - butoanele pentru Telefonul Copilului (116 111) și 112. Deschid aplicația de telefon cu numărul completat, fără să sune singure și fără permisiuni;
   - „Sunt bine, închide”, care îl întoarce pe copil unde era.
-- Raportul propriu și sugestiile de reechilibrare, după `ChildVisibility`. **De implementat.**
-- Setările blocate cu PIN-ul părintelui (`ParentSettingsScreen`): se deschid doar după PIN și permit resetarea. Vizibilitatea e încă de făcut.
+- `ChildStatsCard` e raportul propriu al copilului, după `ChildVisibility`. **Funcțional.** FULL arată categoriile cu procente din ultimele 7 zile, PARTIAL doar sugestia de reechilibrare, MINIMAL nimic. Fără alerte și fără comparație cu „normalul”. Etichetele, pe limba copilului, sunt în `ChildLabels`.
+- Setările blocate cu PIN-ul părintelui (`ParentSettingsScreen`): se deschid doar după PIN și permit alegerea vizibilității și resetarea. Vârsta e încă de făcut.
 
 ## Cum ajunge un semnal grav la ecranul de criză
 
