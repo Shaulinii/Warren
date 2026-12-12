@@ -29,6 +29,8 @@ import ro.warren.model.DailySummary
 import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
 import ro.warren.model.WarrenAlert
+import ro.warren.ui.kit.Kit
+import ro.warren.ui.kit.KitMood
 import ro.warren.ui.label
 
 @Composable
@@ -53,7 +55,14 @@ internal fun DriftAlertCard(alert: WarrenAlert.Drift) {
         ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Feed-ul alunecă spre ${alert.category.label}", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Kit(mood = KitMood.Concerned, size = 72.dp)
+                Text(
+                    "Feed-ul alunecă spre ${alert.category.label}",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).padding(bottom = 8.dp),
+                )
+            }
             Text(
                 "În ultimele ${alert.sustainedDays} zile, ${percent(alert.currentShare)} din ce a văzut pe TikTok " +
                     "a fost despre ${alert.category.label}. De obicei era ${percent(alert.baselineShare)}.",
@@ -87,7 +96,13 @@ private fun GuideSteps(category: RiskCategory) {
 @Composable
 internal fun CalmCard() {
     SectionCard("Nimic neobișnuit") {
-        Text("Feed-ul arată ca de obicei. Te anunțăm doar dacă se schimbă susținut, câteva zile la rând.")
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Kit(mood = KitMood.Calm, size = 64.dp)
+            Text(
+                "Feed-ul arată ca de obicei. Te anunțăm doar dacă se schimbă susținut, câteva zile la rând.",
+                modifier = Modifier.weight(1f).padding(bottom = 6.dp),
+            )
+        }
     }
 }
 

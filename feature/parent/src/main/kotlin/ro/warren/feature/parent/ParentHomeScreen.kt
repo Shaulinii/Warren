@@ -15,9 +15,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import ro.warren.ui.kit.Kit
+import ro.warren.ui.kit.KitMood
+import ro.warren.ui.kit.LocalKitGaze
+import ro.warren.ui.kit.kitGazeSource
+import ro.warren.ui.kit.rememberKitGaze
 
 /**
  * Ecranul principal al părintelui: alerta de derivă, graficul, ghidul de conversație.
@@ -33,19 +39,22 @@ fun ParentHomeScreen(
     /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
     onClear: (() -> Unit)?,
 ) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
-        report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
-        if (report == null || report.summaries.isEmpty()) {
-            EmptyState(loading, onLoadDemo)
-        } else {
-            Report(report)
-            if (onClear != null) {
-                TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Șterge datele demo")
+    val gaze = rememberKitGaze()
+    CompositionLocalProvider(LocalKitGaze provides gaze) {
+        Column(
+            Modifier.fillMaxSize().kitGazeSource(gaze).verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
+            report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
+            if (report == null || report.summaries.isEmpty()) {
+                EmptyState(loading, onLoadDemo)
+            } else {
+                Report(report)
+                if (onClear != null) {
+                    TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text("Șterge datele demo")
+                    }
                 }
             }
         }
@@ -89,6 +98,7 @@ private fun Report(report: ParentReport) {
 @Composable
 private fun EmptyState(loading: Boolean, onLoadDemo: () -> Unit) {
     SectionCard("Încă nu avem date") {
+        Kit(mood = KitMood.Curious, size = 96.dp)
         Text("Primul raport vine după ce telefonul copilului e asociat și strânge câteva zile de feed.")
         Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
