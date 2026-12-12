@@ -44,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ro.warren.model.RiskCategory
+import ro.warren.ai.AiState
 import ro.warren.model.Role
 import ro.warren.model.WarrenAlert
 import ro.warren.ui.WarrenTheme
@@ -111,7 +112,7 @@ private fun WarrenNavigation(container: AppContainer) {
         role == Role.PARENT -> ParentHome(container)
         else -> ChildFlow(
             container,
-            onReset = { settings.reset(); role = null; parentUnlocked = false; paired = false },
+            onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
         )
     }
 }
@@ -139,6 +140,7 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
                 onBack = { screen = ChildScreen.HOME },
                 visibility = visibility,
                 onVisibilityChange = { container.settings.visibility = it; visibility = it },
+                aiSetting = { AiSetting(container) },
             )
         }
     }
@@ -183,6 +185,7 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val enabled = rememberCollectorEnabled()
     val recentPosts = remember { container.repository.recent(5) }
     val recent by recentPosts.collectAsState(initial = emptyList())
+    val aiState by container.ai.state.collectAsState()
     var reportStatus by remember { mutableStateOf<String?>(null) }
     // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
     var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
@@ -245,6 +248,7 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
         stats = stats,
         visibility = container.settings.visibility,
         recentPosts = if (BuildConfig.DEBUG) recent else null,
+        aiEnabled = aiState == AiState.Ready,
     )
 }
 

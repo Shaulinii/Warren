@@ -66,6 +66,10 @@ class KeywordClassifierTest {
     fun `expresiile sunt gasite si in hashtag-uri lipite`() {
         assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("", "whatieatinaday").risks)
         assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("", "thinspo2024").risks)
+        listOf("wieiad", "caloriedeficit", "caloricdeficit", "skinnytok").forEach {
+            assertEquals(it, setOf(RiskCategory.BODY_IMAGE), classify("", it).risks)
+        }
+        assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("my wieiad on a calorie deficit").risks)
     }
 
     @Test
@@ -119,6 +123,15 @@ class KeywordClassifierTest {
         val result = classify("gym workout + vreau sa slabesc rapid")
         assertEquals(setOf(RiskCategory.BODY_IMAGE), result.risks)
         assertTrue(Topic.FITNESS in result.topics)
+    }
+
+    @Test
+    fun `calatoriile si animalele au teme proprii`() {
+        assertTrue(Topic.TRAVEL_NATURE in classify("12-day trip to China", "travel").topics)
+        assertTrue(Topic.TRAVEL_NATURE in classify("Golden hours snowboard in the Alps").topics)
+        assertTrue(Topic.ANIMALS in classify("cel mai somnoros catelus", "dogsoftiktok").topics)
+        // „cat” e și „cât” în română: nu trebuie să ducă la animale.
+        assertTrue(Topic.ANIMALS !in classify("cat costa un bilet").topics)
     }
 
     @Test

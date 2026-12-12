@@ -58,7 +58,8 @@ fun RecentPostsCard(posts: List<ClassifiedItem>) {
                 )
                 item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
                 val tags = classification.topics.filter { it != Topic.OTHER }.map { it.label } +
-                    classification.risks.map { "⚠ ${it.name}" }
+                    classification.risks.map { "⚠ ${it.name}" } +
+                    classification.matchedTerms.filter { it.startsWith("AI ") }.map { "semnalat de $it" }
                 Text(
                     tags.ifEmpty { listOf("neclasificat") }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
