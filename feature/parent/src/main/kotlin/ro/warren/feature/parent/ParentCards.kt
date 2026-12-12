@@ -1,6 +1,5 @@
 package ro.warren.feature.parent
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,16 +16,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ro.warren.model.DailySummary
-import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
 import ro.warren.model.WarrenAlert
 import ro.warren.ui.kit.Kit
@@ -43,10 +36,9 @@ internal fun SectionCard(title: String, modifier: Modifier = Modifier, content: 
     }
 }
 
-/** Alerta de derivă, cu ghidul de conversație care se deschide la cerere. */
+/** Alerta de derivă, cu trimitere către pagina dedicată de sfaturi de conversație. */
 @Composable
-internal fun DriftAlertCard(alert: WarrenAlert.Drift) {
-    var showGuide by rememberSaveable { mutableStateOf(false) }
+internal fun DriftAlertCard(alert: WarrenAlert.Drift, onOpenAdvice: () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -73,21 +65,8 @@ internal fun DriftAlertCard(alert: WarrenAlert.Drift) {
                     "și e un moment bun pentru o discuție.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            FilledTonalButton(onClick = { showGuide = !showGuide }) {
-                Text(if (showGuide) "Ascunde ghidul" else "Cum încep discuția")
-            }
-            AnimatedVisibility(showGuide) { GuideSteps(alert.category) }
-        }
-    }
-}
-
-@Composable
-private fun GuideSteps(category: RiskCategory) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ConversationGuide.stepsFor(category).forEachIndexed { i, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${i + 1}.", fontWeight = FontWeight.Bold)
-                Text(step, style = MaterialTheme.typography.bodyMedium)
+            FilledTonalButton(onClick = onOpenAdvice) {
+                Text("Vezi sfaturile de conversație →")
             }
         }
     }

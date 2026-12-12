@@ -1,6 +1,7 @@
 package ro.warren.app
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,11 @@ class AppContainer(context: Context) {
 
     init {
         ai.start()
+        // Postările salvate primesc temele din lista de cuvinte actuală (de ex. după ce am adăugat teme noi).
+        appScope.launch {
+            val changed = roomRepository.retagTopics { keywordClassifier.classify(it).topics }
+            if (changed > 0) Log.i("Warren", "Teme recalculate pentru $changed postări")
+        }
         // Când modelul e gata, îl încărcăm din timp, ca prima postare să nu aștepte.
         // În debug rulăm și postările de test (adb logcat -s WarrenAI).
         appScope.launch {

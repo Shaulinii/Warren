@@ -73,9 +73,10 @@ class OnDeviceRiskJudge(
         const val MODEL_NAME = "embeddinggemma-2-text-270m.litertlm"
         /**
          * Un risc contează doar dacă bate tot conținutul obișnuit adunat **și** are cel puțin atât.
-         * Ales pe cele 30 de postări din [AiSelfCheck]: 14/18 riscuri prinse, 0 alarme false pe 12 normale.
+         * Inițial 0,3 (ales pe cele 30 de postări din [AiSelfCheck]); ridicat la 0,45 după un test pe ~1500 de
+         * postări reale TikTok (călătorii, natură), unde 0,3 marca drept riscuri cam 1 din 4 postări judecate.
          */
-        const val DEFAULT_THRESHOLD = 0.3
+        const val DEFAULT_THRESHOLD = 0.45
         private const val MAX_TOKENS = 256
         private const val TAG = "WarrenAI"
     }
