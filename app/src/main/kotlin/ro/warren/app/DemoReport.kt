@@ -23,7 +23,7 @@ internal suspend fun AppContainer.buildDemoReport(
     zone: ZoneId = ZoneId.systemDefault(),
 ): ParentReport {
     val detector = driftDetector as? SustainedDriftDetector ?: SustainedDriftDetector()
-    val channel = SecureChannel(transport)
+    val channel = secureChannel()
 
     // ── Telefonul copilului ──
     val items = demo.generate(endDate = today).map { ClassifiedItem(it, classifier.classify(it)) }

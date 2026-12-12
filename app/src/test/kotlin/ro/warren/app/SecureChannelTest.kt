@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import ro.warren.crypto.WarrenKeys
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
 import ro.warren.model.RiskCategory
@@ -39,5 +40,13 @@ class SecureChannelTest {
         second.sendFromChild(report)
         assertEquals(listOf(report), second.receiveOnParent(1))
         assertEquals(listOf(drift), first.receiveOnParent(1))
+    }
+
+    @Test fun `foloseste pairId si cheile salvate cand sunt date explicit`() = runBlocking {
+        val keys = WarrenKeys.generate()
+        val channel = SecureChannel(InMemoryTransport(), pairId = "pair-1", parentKeys = keys)
+        val envelope = channel.sendFromChild(drift)
+        assertEquals("pair-1", envelope.pairId)
+        assertEquals(listOf(drift), channel.receiveOnParent(1))
     }
 }
