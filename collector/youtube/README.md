@@ -1,6 +1,14 @@
 # collector:youtube
 
-**Responsabil: Gabone** · branch: `collector/youtube` · stare: **de implementat**
+**Responsabil: Gabone** · branch: `collector/youtube` · stare: **funcțional, verificat pe telefon** (doar Shorts)
+
+## Cum e construit
+
+| Fișier | Ce conține |
+|---|---|
+| [`YouTubeLayout.kt`](src/main/kotlin/ro/warren/collector/youtube/YouTubeLayout.kt) | tot ce e specific YouTube: cum recunoaștem ecranul de Shorts și unde sunt câmpurile. **Când YouTube face un update, aici se repară.** |
+| [`YouTubeShortsParser.kt`](src/main/kotlin/ro/warren/collector/youtube/YouTubeShortsParser.kt) | parserul: un `LayoutParser` din [`collector:common`](../common/) cu layout-ul de mai sus |
+| [`YouTubeShortsParserTest.kt`](src/test/kotlin/ro/warren/collector/youtube/YouTubeShortsParserTest.kt) | teste pe arbori copiați după ecrane reale |
 
 Transformă un ecran **YouTube Shorts** într-o postare (`ContentItem`). Video-urile lungi, pagina principală și căutarea nu ne interesează deocamdată.
 
@@ -58,4 +66,22 @@ adb logcat -s WarrenCollector      # verificarea pe telefon
 
 ## Note despre versiunea YouTube testată
 
-*(de completat de Gabone)*
+Testat pe YouTube ReVanced (`app.revanced.android.youtube`), decembrie 2026, Pixel 7 Pro, telefon în engleză. YouTube-ul oficial (`com.google.android.youtube`) are aceeași interfață și e în listă, dar nu a fost verificat separat.
+
+În Shorts, creatorul și titlul **nu au ID-uri**: sunt noduri `ViewGroup` cu text. Le recunoaștem după formă și poziție.
+
+| Câmp | Cum îl găsim |
+|---|---|
+| e ecran de Shorts? | există `:id/reel_watch_fragment_root` și un buton „like this video…” |
+| zona Short-ului curent | cea mai mică zonă cu `@canal` și butonul de like |
+| creator | singurul text de forma `@canal`, fără spații |
+| titlu + hashtag-uri | primul text de după creator. Căutarea se oprește la sugestia „Search "…"” sau la butonul de like. |
+| sunet | lipsește: Shorts arată doar „See more videos using this sound” |
+
+Ecrane care nu produc postări: pagina principală și căutarea (n-au containerul `reel_`), video-urile lungi (au like, dar n-au containerul; canalul apare ca „@canal Official Artist Channel”), reclamele (un text „Sponsored”), Short-ul încă neîncărcat (n-are text).
+
+Cazuri speciale:
+- Titlul poate avea la final un zero-width space (U+200B) după hashtag. `TextCleaner` îl scoate.
+- Sub titlu pot apărea un produs („Shop”) și un video recomandat. Nu le citim, pentru că ne oprim la sugestia de căutare.
+- Textele în română („apreciază acest videoclip”, „Caută „…””) sunt presupuse, nu verificate.
+- Video-urile lungi nu sunt citite deocamdată. Ar avea nevoie de un al doilea layout.

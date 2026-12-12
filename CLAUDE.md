@@ -46,7 +46,7 @@ core/ui                 tema și componentele comune
 collector/service       AccessibilityService → ScreenNode → parser
 collector/common        FieldLocator, ScreenRule, LayoutParser (Gabone)    Kotlin pur
 collector/tiktok        TikTokLayout + TikTokParser        (Gabone)        Kotlin pur
-collector/youtube       YouTubeShortsParser                (Gabone)        Kotlin pur
+collector/youtube       YouTubeLayout + YouTubeShortsParser (Gabone)       Kotlin pur
 collector/instagram     planificat                                         Kotlin pur
 feature/classifier      KeywordClassifier                                  Kotlin pur
 feature/analysis        ContentPipeline, SustainedDriftDetector            Kotlin pur
