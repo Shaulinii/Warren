@@ -59,6 +59,17 @@ object DefaultLexicon {
         Topic.FITNESS to terms(
             "gym", "sala", "workout", "fitness", "antrenament", "abs", "cardio", "gymtok",
         ),
+        Topic.TRAVEL_NATURE to terms(
+            "travel", "traveltiktok", "traveling", "travelling", "trip", "roadtrip", "calatori*", "vacanta",
+            "vacation", "holiday", "excursie", "drumetie", "hiking", "munte", "muntii", "mountain*",
+            "natura", "nature", "peisaj", "landscape", "sunset", "apus de soare", "beach", "plaja",
+            "zapada", "snow", "ski", "snowboard", "waterfall", "cascada", "padure", "forest", "lake",
+            "wanderlust", "explore", "drone", "targul de craciun", "christmas market",
+        ),
+        Topic.ANIMALS to terms(
+            "animale", "animals", "animal", "pets", "petsoftiktok", "dog", "dogs", "dogsoftiktok", "puppy",
+            "caine", "catel*", "cats", "catsoftiktok", "kitten", "pisic*", "wildlife", "horse",
+        ),
         Topic.LIFESTYLE to terms(
             "vlog", "day in my life", "o zi din viata mea", "routine", "rutina", "morning routine",
         ),

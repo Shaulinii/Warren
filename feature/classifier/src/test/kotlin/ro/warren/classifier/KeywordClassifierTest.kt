@@ -126,6 +126,15 @@ class KeywordClassifierTest {
     }
 
     @Test
+    fun `calatoriile si animalele au teme proprii`() {
+        assertTrue(Topic.TRAVEL_NATURE in classify("12-day trip to China", "travel").topics)
+        assertTrue(Topic.TRAVEL_NATURE in classify("Golden hours snowboard in the Alps").topics)
+        assertTrue(Topic.ANIMALS in classify("cel mai somnoros catelus", "dogsoftiktok").topics)
+        // „cat” e și „cât” în română: nu trebuie să ducă la animale.
+        assertTrue(Topic.ANIMALS !in classify("cat costa un bilet").topics)
+    }
+
+    @Test
     fun `termenii gasiti sunt raportati`() {
         val result = classify("", "thinspo")
         assertTrue(result.matchedTerms.toString(), "thinspo" in result.matchedTerms)

@@ -5,18 +5,21 @@ import ro.warren.model.Classifier
 import ro.warren.model.ContentItem
 import ro.warren.model.RiskCategory
 import ro.warren.model.Severity
+import ro.warren.model.Topic
 import kotlin.math.roundToInt
 
 /** Ce crede modelul AI despre un text: categoria de risc și cât de sigur e (0–1). */
 data class AiVerdict(val category: RiskCategory, val probability: Double)
 
 /**
- * Cuvintele cheie decid primele. Doar când ele nu găsesc niciun risc, textul postării
+ * Cuvintele cheie decid primele. Doar când ele nu găsesc nici risc, nici temă, textul postării
  * merge la modelul AI de pe telefon ([judge]), ca să prindă aluziile și codurile noi.
  *
  * Reguli:
  * - ce găsește AI-ul e mereu [Severity.WATCH]: contează la tendință, nu deschide ecranul de criză;
  * - textele prea scurte nu merg la AI, pentru că nu au destul context;
+ * - postările cu o temă recunoscută (călătorii, mâncare, sport...) nu merg la AI: pe un feed real,
+ *   acolo erau aproape toate alarmele false („deszăpezit” → provocări periculoase);
  * - dacă AI-ul lipsește sau dă eroare, rămâne clasificarea cu cuvinte cheie.
  */
 class AiAssistedClassifier(
@@ -28,6 +31,7 @@ class AiAssistedClassifier(
     override fun classify(item: ContentItem): Classification {
         val base = keywords.classify(item)
         if (base.risks.isNotEmpty()) return base
+        if (base.topics.any { it != Topic.OTHER }) return base
         val text = textFor(item)
         if (text.count { it.isLetter() } < minLetters) return base
         val verdict = runCatching { judge(text) }.getOrNull() ?: return base

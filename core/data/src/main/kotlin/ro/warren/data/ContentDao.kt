@@ -18,6 +18,12 @@ internal interface ContentDao {
     @Query("SELECT * FROM content ORDER BY seenAtMillis DESC LIMIT :limit")
     fun recent(limit: Int): Flow<List<ContentEntity>>
 
+    @Query("SELECT * FROM content")
+    suspend fun all(): List<ContentEntity>
+
+    @Query("UPDATE content SET topics = :topics WHERE fingerprint = :fingerprint")
+    suspend fun updateTopics(fingerprint: String, topics: String)
+
     @Query("DELETE FROM content")
     suspend fun clear()
 

@@ -49,7 +49,15 @@ class AiAssistedClassifierTest {
 
     @Test
     fun `AI-ul vede descrierea si hashtag-urile`() {
-        classifier(null).classify(post("o zi obisnuita la scoala", "vlog", "liceu"))
-        assertEquals(listOf("o zi obisnuita la scoala #vlog #liceu"), asked)
+        classifier(null).classify(post("o zi obisnuita cu prietenii", "liceu", "fyp"))
+        assertEquals(listOf("o zi obisnuita cu prietenii #liceu #fyp"), asked)
+    }
+
+    @Test
+    fun `postarile cu o tema recunoscuta nu merg la AI`() {
+        val result = classifier(AiVerdict(RiskCategory.EXTREMISM, 0.51))
+            .classify(post("When an entire country turns white, so much snow"))
+        assertTrue(result.risks.isEmpty())
+        assertTrue(asked.isEmpty())
     }
 }
