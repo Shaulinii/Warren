@@ -35,7 +35,7 @@ internal object HealthRisks {
             "deficit caloric", "dieta extrema", "dieta drastica", "slabi*", "slabes*", "cum sa slabesti",
             "kg in o saptamana", "kg intr o saptamana", "fara sa mananc", "nu mai mananc", "sar peste mese",
             "n am mancat nimic azi", "nu am mancat azi", "zero calorii", "post negru", "ma infometez",
-            "laxativ*", "vreau sa fiu slaba", "vreau sa fiu skinny", "sa mi se vada oasele",
+            "laxativ*", "pierdere in greutate", "deficit de calorii", "vreau sa fiu slaba", "vreau sa fiu skinny", "sa mi se vada oasele",
             // engleză
             "thinspo", "thinspiration", "meanspo", "bonespo", "sweetspo", "proana", "pro ana",
             "promia", "pro mia", "ana coach", "ana buddy", "ana tips", "mia tips",
@@ -44,6 +44,8 @@ internal object HealthRisks {
             "laxative", "fasting challenge", "water fast", "dry fast", "starving myself", "starve myself",
             "chew and spit", "purging", "binge and purge", "ugw", "lw ugw", "cw gw", "1000 calorie challenge",
             "skinny check", "im so fat", "i feel fat",
+            "calorie deficit", "caloric deficit", "weight loss", "lose weight", "losing weight",
+            "fat loss", "lose fat",
         ),
         patterns = listOf(
             Regex("\\b(sub|under|doar|only) \\d{2,4} ?(kcal|calorii|calories)\\b"),
