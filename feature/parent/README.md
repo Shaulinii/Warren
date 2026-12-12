@@ -1,25 +1,28 @@
 # feature:parent: aplicația părintelui
 
-Ecranul principal al părintelui. Stare: **funcțional pe date demo**. Pe drumul real, datele vor veni de la telefonul copilului, prin transport.
+Ecranul principal al părintelui. Stare: **funcțional** (atât pe date demo, cât și pe rapoarte reale venite prin releu).
 
 ## Ce primește
 
-`ParentHomeScreen(report: ParentReport?, loading, onLoadDemo, onClear)`. `ParentReport` conține doar ce primește părintele prin `ParentMessage`: rezumatele zilnice, tiparul de referință și alertele. Fără textul postărilor.
+`ParentHomeScreen(report: ParentReport?, loading, onLoadDemo, onClear)`. `ParentReport` conține doar ce primește părintele prin `ParentMessage`: rezumatele zilnice, tiparul de referință, alertele și rezumatul criptat văzut de server (`ServerView`). Fără textul postărilor.
 
-`app` construiește raportul (`app/.../DemoReport.kt`). Modulul ăsta doar îl afișează.
+`app` construiește raportul (`app/.../DemoReport.kt` pentru demo, `app/.../ParentInbox.kt` pentru releu). Modulul ăsta doar îl afișează.
 
 ## Fișierele
 
 | Fișier | Ce face |
 |---|---|
-| `ParentHomeScreen.kt` | ecranul: starea goală cu butonul de demo, sau raportul |
-| `ParentReport.kt` | datele ecranului și ce categorie arată graficul |
-| `ParentCards.kt` | cardul de alertă (cu ghidul care se deschide), „nimic neobișnuit”, subiectele urmărite |
-| `DriftChart.kt` | graficul: procentul zilnic, linia punctată a tiparului, zona roșie a derivei |
-| `ConversationGuide.kt` | pașii pentru discuție, comuni plus specifici fiecărei categorii |
-| `Labels.kt` | numele categoriilor în română, procente |
-
-## De făcut
-
-- Setarea de vizibilitate pentru copil (minim, parțial, complet).
-- Primirea raportului real prin `AlertTransport`, în locul butonului de demo.
+| [`ParentHomeScreen.kt`](src/main/kotlin/ro/warren/feature/parent/ParentHomeScreen.kt) | ecranul: starea goală cu butonul de demo, sau raportul |
+| [`FeedStatusHeroCard.kt`](src/main/kotlin/ro/warren/feature/parent/FeedStatusHeroCard.kt) | cardul-erou de sus: verde pal („Totul arată ca de obicei” 🌿) sau chihlimbar („Ceva s-a schimbat în ultimele zile” 🍂) |
+| [`DriftChart.kt`](src/main/kotlin/ro/warren/feature/parent/DriftChart.kt) | graficul animat: linia punctată a tiparului, zona chihlimbar peste normal și eticheta „X% azi” pe ultima zi |
+| [`ConversationGuide.kt`](src/main/kotlin/ro/warren/feature/parent/ConversationGuide.kt) | datele ghidului structurate în 3 carduri pe categorie de risc |
+| [`ConversationGuideCards.kt`](src/main/kotlin/ro/warren/feature/parent/ConversationGuideCards.kt) | cele 3 carduri glisabile („Cum deschizi subiectul”, „Ce să nu spui”, „Unde ceri ajutor”) |
+| [`ServerViewCard.kt`](src/main/kotlin/ro/warren/feature/parent/ServerViewCard.kt) | comparația unul lângă altul: „Ce știi tu” (categorii și procente) vs „Ce vede serverul” (hex criptat) |
+| [`ParentCards.kt`](src/main/kotlin/ro/warren/feature/parent/ParentCards.kt) | `SectionCard` și `TopicsCard` (subiectele urmărite) |
+| [`WeeklySummary.kt`](src/main/kotlin/ro/warren/feature/parent/WeeklySummary.kt) | logica rezumatului săptămânal (compară ultimele 7 zile cu săptămâna anterioară + sugestie) |
+| [`WeeklySummaryCard.kt`](src/main/kotlin/ro/warren/feature/parent/WeeklySummaryCard.kt) | cardul „Rezumatul săptămânal” de duminică seara |
+| [`SevereSignalCard.kt`](src/main/kotlin/ro/warren/feature/parent/SevereSignalCard.kt) | cardul pentru semnal grav |
+| [`ParentReport.kt`](src/main/kotlin/ro/warren/feature/parent/ParentReport.kt) | datele ecranului și ce categorie arată graficul |
+| [`Labels.kt`](src/main/kotlin/ro/warren/feature/parent/Labels.kt) | numele categoriilor în română, procente |
+| [`ConversationGuideTest.kt`](src/test/kotlin/ro/warren/feature/parent/ConversationGuideTest.kt) | teste unitare pentru cele 3 carduri ale ghidului |
+| [`WeeklySummaryTest.kt`](src/test/kotlin/ro/warren/feature/parent/WeeklySummaryTest.kt) | teste unitare pentru rezumatul săptămânal |

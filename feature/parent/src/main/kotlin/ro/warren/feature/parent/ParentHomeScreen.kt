@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import ro.warren.model.WarrenAlert
 
 /**
  * Ecranul principal al părintelui: alerta de derivă, graficul, ghidul de conversație.
@@ -32,13 +33,19 @@ fun ParentHomeScreen(
     onLoadDemo: () -> Unit,
     /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
     onClear: (() -> Unit)?,
+    onDismissSevereSignal: ((WarrenAlert.SevereSignal) -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
-        report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
+        report?.severeSignals?.lastOrNull()?.let { signal ->
+            SevereSignalCard(
+                signal = signal,
+                onDismiss = onDismissSevereSignal?.let { dismiss -> { dismiss(signal) } },
+            )
+        }
         if (report == null || report.summaries.isEmpty()) {
             EmptyState(loading, onLoadDemo)
         } else {
@@ -61,7 +68,7 @@ private fun Report(report: ParentReport) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (alert != null) DriftAlertCard(alert) else CalmCard()
+    if (alert != null) FeedStatusHeroCard(alert) else FeedStatusHeroCard(null)
 
     SectionCard("Cât din feed e despre ${category.label}") {
         DriftChart(
@@ -71,13 +78,17 @@ private fun Report(report: ParentReport) {
             driftDays = alert?.sustainedDays ?: 0,
         )
         Text(
-            "Linia punctată e tiparul lui normal" + (if (alert != null) ". Zona roșie sunt zilele de derivă." else "."),
+            "Linia punctată e tiparul lui normal" + (if (alert != null) ". Zona chihlimbar sunt zilele peste normal." else "."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    if (alert != null) {
+        ConversationGuideCards(alert.category)
+    }
     TopicsCard(report.summaries)
-    report.serverView?.let { ServerViewCard(it) }
+    WeeklySummaryCard(report.summaries)
+    report.serverView?.let { ServerViewCard(it, report) }
     Text(
         "Warren nu îți arată postările și nu trimite nimic din conținutul lor. Primești doar categorii și procente, criptate.",
         style = MaterialTheme.typography.bodySmall,

@@ -12,4 +12,6 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+
+    testImplementation(libs.junit)
 }

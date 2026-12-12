@@ -53,6 +53,18 @@ class AppContainer(context: Context) {
     /** Încercările de PIN, ținute la nivel de aplicație ca blocarea să nu dispară la rotirea ecranului. */
     val pinAttempts = PinAttempts()
 
+    val parentNotifier = ParentNotifier(
+        context = context.applicationContext,
+        policy = NotificationPolicy(
+            history = object : NotificationHistory {
+                override fun lastNotifiedAt(key: String) = settings.lastNotifiedAt(key)
+                override fun lastNotifiedShare(key: String) = settings.lastNotifiedShare(key)
+                override fun recordNotified(key: String, atMillis: Long, share: Double?) =
+                    settings.recordNotified(key, atMillis, share)
+            },
+        ),
+    )
+
     val severeSignals = SevereSignalHandler(context.applicationContext, onAlert = { sendSevereSignal(it) })
 
     val pipeline = ContentPipeline(classifier, repository, appScope, severeSignals::handle)

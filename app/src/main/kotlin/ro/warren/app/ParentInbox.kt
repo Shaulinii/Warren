@@ -42,7 +42,10 @@ internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
                     summaries = message.summaries
                     alerts.removeAll { it !is WarrenAlert.SevereSignal }
                 }
-                is ParentMessage.Alert -> if (message.alert !in alerts) alerts += message.alert
+                is ParentMessage.Alert -> if (message.alert !in alerts) {
+                    alerts += message.alert
+                    parentNotifier.notify(message.alert)
+                }
                 null -> return@collect
             }
             emit(

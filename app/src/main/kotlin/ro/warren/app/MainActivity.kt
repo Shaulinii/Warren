@@ -8,10 +8,16 @@ import java.time.LocalDate
 
 import ro.warren.model.DailySummary
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -133,13 +139,32 @@ private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
 
 @Composable
 private fun ParentHome(container: AppContainer) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {}
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     // Raportul real, venit prin releu de la telefonul copilului.
     val live by remember { container.liveParentReports() }.collectAsState(initial = null)
     var report by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var dismissedBefore by remember { mutableStateOf(container.settings.dismissedSevereBeforeMillis) }
+    val visibleReport = (report ?: live)?.let { current ->
+        current.copy(
+            alerts = current.alerts.filterNot {
+                it is WarrenAlert.SevereSignal && it.createdAtMillis <= dismissedBefore
+            },
+        )
+    }
     ParentHomeScreen(
-        report = report ?: live,
+        report = visibleReport,
         loading = loading,
         onLoadDemo = {
             loading = true
@@ -149,6 +174,12 @@ private fun ParentHome(container: AppContainer) {
             }
         },
         onClear = if (report != null) { { report = null } } else null,
+        onDismissSevereSignal = { signal ->
+            val cutoff = maxOf(dismissedBefore, signal.createdAtMillis)
+            container.settings.dismissedSevereBeforeMillis = cutoff
+            dismissedBefore = cutoff
+            container.parentNotifier.cancel(signal)
+        },
     )
 }
 

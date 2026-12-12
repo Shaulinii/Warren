@@ -17,6 +17,12 @@ object WarrenColors {
     val SandDark = Color(0xFFEDE5D6)
     val GreenPale = Color(0xFFD6EADF)
     val AlertPale = Color(0xFFF8DEDA)
+    val Amber = Color(0xFFB56917)
+    val AmberLight = Color(0xFFF2BE72)
+    val AmberPale = Color(0xFFFBECD6)
+    val AmberDarkSurface = Color(0xFF3A2A14)
+    val GreenDarkSurface = Color(0xFF1F382B)
+    val AmberInk = Color(0xFF4A2B08)
 }
 
 private val Light = lightColorScheme(

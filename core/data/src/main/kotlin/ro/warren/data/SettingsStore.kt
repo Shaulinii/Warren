@@ -74,6 +74,27 @@ class SettingsStore(context: Context) {
 
     fun checkParentPin(pin: String): Boolean = prefs.getString(KEY_PIN, null) == hash(pin)
 
+    /** Momentul ultimei notificări trimise pentru cheia [key], în milisecunde de la epoch. */
+    fun lastNotifiedAt(key: String): Long? =
+        prefs.getLong("$PREFIX_NOTIF_AT$key", -1L).takeIf { it >= 0L }
+
+    /** Ultimul procent de derivă notificat pentru cheia [key], dacă există. */
+    fun lastNotifiedShare(key: String): Double? =
+        prefs.getString("$PREFIX_NOTIF_SHARE$key", null)?.toDoubleOrNull()
+
+    /** Salvează momentul și, opțional, procentul ultimei notificări pentru [key]. */
+    fun recordNotified(key: String, atMillis: Long, share: Double? = null) {
+        prefs.edit().apply {
+            putLong("$PREFIX_NOTIF_AT$key", atMillis)
+            if (share != null) putString("$PREFIX_NOTIF_SHARE$key", share.toString())
+        }.apply()
+    }
+
+    /** Semnalele grave cu timestamp <= această valoare au fost confirmate/închise de părinte. */
+    var dismissedSevereBeforeMillis: Long
+        get() = prefs.getLong(KEY_DISMISSED_SEVERE_BEFORE, 0L)
+        set(value) = prefs.edit().putLong(KEY_DISMISSED_SEVERE_BEFORE, value).apply()
+
     /** Șterge tot: rolul, PIN-ul, vârsta, vizibilitatea și datele perechii. Telefonul se configurează din nou. */
     fun reset() = prefs.edit().clear().apply()
 
@@ -100,5 +121,8 @@ class SettingsStore(context: Context) {
         const val KEY_PEER_PUBLIC_KEY = "peer_public_key"
         const val KEY_OWN_PUBLIC_KEY = "own_public_key"
         const val KEY_OWN_PRIVATE_KEY = "own_private_key"
+        const val PREFIX_NOTIF_AT = "notif_at_"
+        const val PREFIX_NOTIF_SHARE = "notif_share_"
+        const val KEY_DISMISSED_SEVERE_BEFORE = "dismissed_severe_before_millis"
     }
 }

@@ -2,43 +2,75 @@ package ro.warren.feature.parent
 
 import ro.warren.model.RiskCategory
 
+internal data class GuideCard(
+    val emoji: String,
+    val title: String,
+    val points: List<String>,
+)
+
 /**
- * Ghidul de conversație: cum începe părintele discuția, fără să-l acuze pe copil
- * și fără să-i spună că i-a citit feed-ul.
+ * Ghidul de conversație împărțit în 3 carduri pe care părintele le poate glisa:
+ * „Cum deschizi subiectul”, „Ce să nu spui”, „Unde ceri ajutor”.
  */
 internal object ConversationGuide {
 
-    private val common = listOf(
-        "Alege un moment liniștit: o plimbare, drumul cu mașina, nu imediat după ce ai citit alerta.",
-        "Începe cu curiozitate, nu cu reproșuri: „Ce urmărești pe TikTok în ultima vreme?”",
-        "Explică-i cum funcționează algoritmul: dacă se uită la un video, primește încă zece la fel. Nu e vina lui.",
-        "Arată-i cum apasă lung pe un video și alege „Nu sunt interesat”, ca feed-ul să se schimbe.",
-    )
-
-    private val specific = mapOf(
-        RiskCategory.BODY_IMAGE to listOf(
-            "Nu comenta greutatea sau corpul lui, nici pe ale altora. Vorbește despre energie, sport și cum se simte.",
-            "Discutați despre filtre și unghiuri: multe corpuri „perfecte” de pe TikTok nu arată așa în realitate.",
-            "Fii atent dacă sare peste mese, se cântărește des sau se retrage. Atunci cere ajutorul medicului de familie sau al unui psiholog.",
+    fun cardsFor(category: RiskCategory): List<GuideCard> = listOf(
+        GuideCard(
+            emoji = "💬",
+            title = "Cum deschizi subiectul",
+            points = openPoints(category),
         ),
-        RiskCategory.GAMBLING to listOf(
-            "Întreabă-l ce crede despre cei care „câștigă mult” în clipuri: cine plătește, de fapt, reclamele?",
-            "Verifică dacă are acces la cardul tău sau la conturi de plată.",
+        GuideCard(
+            emoji = "🚫",
+            title = "Ce să nu spui",
+            points = avoidPoints(category),
         ),
-        RiskCategory.DANGEROUS_CHALLENGES to listOf(
-            "Întreabă ce provocări sunt la modă la școală și ce crede despre ele, fără să le interzici direct.",
-        ),
-        RiskCategory.VIOLENCE to listOf(
-            "Întreabă-l cum s-a simțit după ce a văzut astfel de clipuri și dacă l-au speriat.",
-        ),
-        RiskCategory.SUBSTANCES to listOf(
-            "Vorbiți despre ce e real și ce e reclamă în clipurile cu alcool, vape sau droguri.",
-        ),
-        RiskCategory.SELF_HARM to listOf(
-            "Întreabă-l direct și calm cum se simte. Întrebarea nu îi dă idei, îi arată că poate vorbi cu tine.",
-            "Telefonul Copilului: 116 111, gratuit. În caz de pericol imediat: 112.",
+        GuideCard(
+            emoji = "🤝",
+            title = "Unde ceri ajutor",
+            points = helpPoints(category),
         ),
     )
 
-    fun stepsFor(category: RiskCategory): List<String> = common.take(2) + specific[category].orEmpty() + common.drop(2)
+    fun stepsFor(category: RiskCategory): List<String> = cardsFor(category).flatMap { it.points }
+
+    private fun openPoints(category: RiskCategory): List<String> = buildList {
+        add("Alege un moment liniștit (o plimbare, drumul cu mașina), nu imediat după alertă.")
+        add(
+            when (category) {
+                RiskCategory.BODY_IMAGE -> "Întreabă cu curiozitate despre filtre și standarde: „Ce mai apare pe TikTok despre sport sau alimentație?”"
+                RiskCategory.GAMBLING -> "Întreabă-l ce părere are despre cei care „câștigă ușor” în clipuri și cine plătește reclamele."
+                RiskCategory.DANGEROUS_CHALLENGES -> "Întreabă ce provocări circulă la școală și ce crede el despre ele."
+                RiskCategory.VIOLENCE -> "Întreabă-l dacă a văzut clipuri dure recent și cum l-au făcut să se simtă."
+                RiskCategory.SUBSTANCES -> "Vorbiți deschis despre ce e real și ce e reclamă în clipurile cu vape, alcool sau droguri."
+                RiskCategory.SELF_HARM -> "Întreabă-l calm și direct cum se simte zilele astea — îi arăți că poate vorbi cu tine despre orice."
+            },
+        )
+        add("Explică-i cum merge algoritmul: dacă se uită la un clip, primește zece la fel. Nu e vina lui; îl poți ajuta cu „Nu sunt interesat”.")
+    }
+
+    private fun avoidPoints(category: RiskCategory): List<String> = buildList {
+        add("Nu îi spune că i-ai urmărit feed-ul și nu îl certa pentru ce a apărut pe ecran.")
+        add("Nu îi lua telefonul brusc și nu interzice aplicația pe loc — îl face să se ascundă.")
+        add(
+            when (category) {
+                RiskCategory.BODY_IMAGE -> "Nu comenta greutatea sau corpul lui, nici pe ale altora; evită etichetele „prea slab” sau „prea gras”."
+                RiskCategory.GAMBLING -> "Nu îl face „naiv” și nu minimaliza presiunea anturajului; verifică discret accesul la carduri."
+                RiskCategory.DANGEROUS_CHALLENGES -> "Nu da ordine fără explicații — tinerii reacționează mai bine când înțeleg riscul concret."
+                RiskCategory.VIOLENCE -> "Nu îi spune că „exagerează” dacă pare speriat sau afectat."
+                RiskCategory.SUBSTANCES -> "Nu ține o predică; întrebările calme lasă ușa deschisă."
+                RiskCategory.SELF_HARM -> "Nu minimaliza ce simte („trece”, „alții o duc mai rău”) și nu promite secrete dacă e în pericol."
+            },
+        )
+    }
+
+    private fun helpPoints(category: RiskCategory): List<String> = buildList {
+        if (category == RiskCategory.BODY_IMAGE) {
+            add("Dacă sare peste mese, se cântărește des sau se izolează, cere sfatul medicului de familie sau al unui psiholog.")
+        } else {
+            add("Dacă observi retragere, somn prost sau schimbări bruște de dispoziție, vorbește cu consilierul școlar sau un psiholog.")
+        }
+        add("Telefonul Copilului: 116 111 (gratuit, confidențial, în fiecare zi).")
+        add("În caz de pericol imediat: sună la 112.")
+    }
 }

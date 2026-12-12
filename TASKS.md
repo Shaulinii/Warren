@@ -59,16 +59,16 @@ Tu faci ca Warren să „vadă” corect. Dacă parserul ratează, tot restul ar
 
 Părintele trebuie să înțeleagă în 3 secunde dacă e ceva de făcut. Calm, cald, fără panică.
 
-- [ ] 🔴 **Un singur „card-erou” sus, cu starea feed-ului.**
+- [x] 🔴 **Un singur „card-erou” sus, cu starea feed-ului.**
   - Verde pal + „Totul arată ca de obicei” 🌿 sau chihlimbar + „Ceva s-a schimbat în ultimele zile” 🍂.
   - Folosește culorile din `core/ui/Theme.kt` (`Green`, `GreenPale`, `AlertPale`), nu roșu de alarmă.
-- [ ] 🔴 **Graficul de derivă, mai citibil.**
+- [x] 🔴 **Graficul de derivă, mai citibil.**
   - Zona de peste „normal” colorată discret, cu etichetă pe ultima zi („30% azi”).
   - O mică animație la intrare, cu linia care se desenează.
-- [ ] 🟡 **Ghidul de conversație ca 3 carduri pe care le dai cu degetul**: „Cum deschizi subiectul”, „Ce să nu spui”, „Unde ceri ajutor”. E feature-ul care ne diferențiază: nu doar alertăm, ci ajutăm.
-- [ ] 🟡 **„Ce a văzut serverul”, mai spectaculos.** Pui unul lângă altul ce știe părintele (categorii și procente) și ce vede serverul (hex criptat). Juriul înțelege confidențialitatea dintr-o privire.
-- [ ] 🟡 **Notificare pe telefonul părintelui** când vine o alertă prin releu. O notificare Android adevărată pe S23, în timpul demo-ului, impresionează mult.
-- [ ] 🟢 **Rezumatul săptămânal**, duminică seara: „Săptămâna asta: mai mult sport, mai puțin gaming”, cu o sugestie de activitate împreună.
+- [x] 🟡 **Ghidul de conversație ca 3 carduri pe care le dai cu degetul**: „Cum deschizi subiectul”, „Ce să nu spui”, „Unde ceri ajutor”. E feature-ul care ne diferențiază: nu doar alertăm, ci ajutăm.
+- [x] 🟡 **„Ce a văzut serverul”, mai spectaculos.** Pui unul lângă altul ce știe părintele (categorii și procente) și ce vede serverul (hex criptat). Juriul înțelege confidențialitatea dintr-o privire.
+- [x] 🟡 **Notificare pe telefonul părintelui** când vine o alertă prin releu. O notificare Android adevărată pe S23, în timpul demo-ului, impresionează mult.
+- [x] 🟢 **Rezumatul săptămânal**, duminică seara: „Săptămâna asta: mai mult sport, mai puțin gaming”, cu o sugestie de activitate împreună.
 
 ---
 
