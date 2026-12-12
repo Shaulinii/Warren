@@ -81,6 +81,22 @@ adb shell pm clear ro.warren                    # resetează aplicația (alegi d
 
 Capturile de ecran se salvează în directorul scratchpad al sesiunii, nu în repo.
 
+## Setup-ul pentru demo (dispozitive și releu)
+
+- **Părinte:** emulatorul `Pixel_8` (`emulator-5554`), pornit cu `emulator -avd Pixel_8 -no-snapshot-save -no-boot-anim`.
+- **Copil sub 11 („Lumea lui Kit”):** POCO (`a82b32b0`), prin USB.
+- **Copil 11+ (designul calm):** Samsung S23 Ultra (`R5CW108ARCA`), prin USB.
+- **Releul:** `./gradlew :server:relay:run --console=plain -q`, pe portul 8787. Fiecare dispozitiv are nevoie de `adb -s <id> reverse tcp:8787 tcp:8787`, refăcut după fiecare reconectare a cablului.
+- După `am force-stop` sau o reinstalare, colectarea se oprește. Pe telefonul copilului, se repornește cu:
+  ```bash
+  adb -s <id> shell settings put secure enabled_accessibility_services ro.warren/ro.warren.collector.WarrenAccessibilityService
+  adb -s <id> shell settings put secure accessibility_enabled 1
+  ```
+- Vârsta copilului se alege la QR, pe telefonul părintelui. Ea decide designul: sub 11 sau 11+. Pe copil se vede în `shared_prefs/warren_settings.xml` (`child_age`): `adb shell run-as ro.warren cat shared_prefs/warren_settings.xml`.
+- În Git Bash, `export MSYS_NO_PATHCONV=1` înainte de comenzile `adb shell` cu căi, altfel `/sdcard/...` se strică.
+- Resetare completă: `adb -s <id> uninstall ro.warren`, apoi `./gradlew installDebug` (instalează pe toate dispozitivele conectate), apoi asocierea din nou.
+- Testele complete: `./gradlew :core:model:test :feature:classifier:test :feature:analysis:test :feature:demo:test :feature:transport:test :server:relay:test testDebugUnitTest`.
+
 ## Git
 
 - `main` trebuie să fie mereu bun de prezentat.
