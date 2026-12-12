@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +27,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildHomeScreen
 import ro.warren.feature.parent.ParentHomeScreen
+import ro.warren.feature.parent.ParentReport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ro.warren.model.Role
 import ro.warren.ui.WarrenTheme
 
@@ -44,7 +49,7 @@ class MainActivity : ComponentActivity() {
                                 container.settings.role = chosen
                                 role = chosen
                             }
-                            Role.PARENT -> ParentHomeScreen()
+                            Role.PARENT -> ParentHome(container)
                             Role.CHILD -> ChildHome()
                         }
                     }
@@ -52,6 +57,25 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun ParentHome(container: AppContainer) {
+    val scope = rememberCoroutineScope()
+    var report by remember { mutableStateOf<ParentReport?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    ParentHomeScreen(
+        report = report,
+        loading = loading,
+        onLoadDemo = {
+            loading = true
+            scope.launch {
+                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                loading = false
+            }
+        },
+        onClear = { report = null },
+    )
 }
 
 @Composable
