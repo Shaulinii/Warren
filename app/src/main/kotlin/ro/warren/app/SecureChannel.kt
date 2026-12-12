@@ -50,7 +50,7 @@ internal class SecureChannel(
  * (care rulează ambele capete pe același telefon) folosește o pereche temporară.
  */
 internal fun AppContainer.secureChannel(): SecureChannel {
-    val pairId = settings.pairId
+    val pairId = settings.activeChildPairId ?: settings.pairId
     val publicKey = settings.ownPublicKey?.let(WarrenKeys::decodePublic)
     val privateKey = settings.ownPrivateKey?.let(WarrenKeys::decodePrivate)
     return if (pairId != null && publicKey != null && privateKey != null) {

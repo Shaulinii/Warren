@@ -29,8 +29,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildHomeScreen
 import ro.warren.feature.child.ParentSettingsScreen
+import ro.warren.feature.parent.ChildProfileItem
 import ro.warren.feature.parent.ParentHomeScreen
 import androidx.compose.runtime.saveable.rememberSaveable
 import ro.warren.feature.parent.ParentReport
@@ -102,7 +103,7 @@ private fun WarrenNavigation(container: AppContainer) {
             onUnlocked = { parentUnlocked = true },
         )
         !paired -> PairingFlow(role!!, container) { paired = true }
-        role == Role.PARENT -> ParentHome(container)
+        role == Role.PARENT -> ParentHome(container, onAllChildrenRemoved = { paired = false })
         else -> ChildFlow(
             container,
             onReset = { settings.reset(); role = null; parentUnlocked = false; paired = false },
@@ -138,7 +139,10 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
 private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
 
 @Composable
-private fun ParentHome(container: AppContainer) {
+private fun ParentHome(
+    container: AppContainer,
+    onAllChildrenRemoved: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -151,34 +155,104 @@ private fun ParentHome(container: AppContainer) {
             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    // Raportul real, venit prin releu de la telefonul copilului.
-    val live by remember { container.liveParentReports() }.collectAsState(initial = null)
-    var report by remember { mutableStateOf<ParentReport?>(null) }
+
+    var children by remember { mutableStateOf(container.settings.pairedChildren) }
+    var selectedPairId by remember {
+        mutableStateOf(container.settings.activeChildPairId ?: children.firstOrNull()?.pairId)
+    }
+    var addingChild by rememberSaveable { mutableStateOf(false) }
+    val liveReports = remember { mutableStateMapOf<String, ParentReport>() }
+    val demoReports = remember { mutableStateMapOf<String, ParentReport>() }
+    val dismissedCutoffs = remember { mutableStateMapOf<String, Long>() }
     var loading by remember { mutableStateOf(false) }
-    var dismissedBefore by remember { mutableStateOf(container.settings.dismissedSevereBeforeMillis) }
-    val visibleReport = (report ?: live)?.let { current ->
-        current.copy(
-            alerts = current.alerts.filterNot {
-                it is WarrenAlert.SevereSignal && it.createdAtMillis <= dismissedBefore
+
+    LaunchedEffect(children) {
+        val activeIds = children.map { it.pairId }.toSet()
+        liveReports.keys.retainAll(activeIds)
+        children.forEach { child ->
+            launch {
+                container.liveParentReports(child.pairId, child.name).collect { incoming ->
+                    liveReports[child.pairId] = incoming
+                }
+            }
+        }
+    }
+
+    if (addingChild) {
+        ParentQrPairing(
+            container = container,
+            reusePending = false,
+            onPaired = { newId ->
+                children = container.settings.pairedChildren
+                selectedPairId = newId
+                addingChild = false
             },
+            onCancel = { addingChild = false },
+        )
+        return
+    }
+
+    fun visibleFor(pairId: String): ParentReport? {
+        val raw = demoReports[pairId] ?: liveReports[pairId] ?: return null
+        val cutoff = dismissedCutoffs[pairId] ?: container.settings.dismissedSevereBefore(pairId)
+        return raw.copy(
+            alerts = raw.alerts.filterNot { it is WarrenAlert.SevereSignal && it.createdAtMillis <= cutoff },
         )
     }
+
+    val activeId = selectedPairId?.takeIf { id -> children.any { it.pairId == id } }
+        ?: children.firstOrNull()?.pairId
+    val profileItems = children.map { child ->
+        val childReport = visibleFor(child.pairId)
+        ChildProfileItem(
+            pairId = child.pairId,
+            name = child.name,
+            hasAlert = childReport != null && (childReport.driftAlert != null || childReport.severeSignals.isNotEmpty()),
+        )
+    }
+
     ParentHomeScreen(
-        report = visibleReport,
+        report = activeId?.let(::visibleFor),
         loading = loading,
         onLoadDemo = {
             loading = true
             scope.launch {
-                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                val built = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                if (activeId != null) demoReports[activeId] = built
                 loading = false
             }
         },
-        onClear = if (report != null) { { report = null } } else null,
+        onClear = if (activeId != null && demoReports.containsKey(activeId)) {
+            { demoReports.remove(activeId) }
+        } else null,
         onDismissSevereSignal = { signal ->
-            val cutoff = maxOf(dismissedBefore, signal.createdAtMillis)
-            container.settings.dismissedSevereBeforeMillis = cutoff
-            dismissedBefore = cutoff
-            container.parentNotifier.cancel(signal)
+            if (activeId != null) {
+                val currentCutoff = dismissedCutoffs[activeId] ?: container.settings.dismissedSevereBefore(activeId)
+                val cutoff = maxOf(currentCutoff, signal.createdAtMillis)
+                container.settings.setDismissedSevereBefore(activeId, cutoff)
+                dismissedCutoffs[activeId] = cutoff
+                container.parentNotifier.cancel(signal, activeId)
+            }
+        },
+        children = profileItems,
+        selectedChildId = activeId,
+        onSelectChild = { id ->
+            selectedPairId = id
+            container.settings.activeChildPairId = id
+        },
+        onAddChild = { addingChild = true },
+        onRenameChild = { id, newName ->
+            container.settings.renamePairedChild(id, newName)
+            children = container.settings.pairedChildren
+        },
+        onRemoveChild = { id ->
+            container.settings.removePairedChild(id)
+            liveReports.remove(id)
+            demoReports.remove(id)
+            dismissedCutoffs.remove(id)
+            children = container.settings.pairedChildren
+            selectedPairId = container.settings.activeChildPairId
+            if (children.isEmpty()) onAllChildrenRemoved()
         },
     )
 }

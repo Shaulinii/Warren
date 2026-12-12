@@ -12,7 +12,9 @@ Ecranul principal al părintelui. Stare: **funcțional** (atât pe date demo, c�
 
 | Fișier | Ce face |
 |---|---|
-| [`ParentHomeScreen.kt`](src/main/kotlin/ro/warren/feature/parent/ParentHomeScreen.kt) | ecranul: starea goală cu butonul de demo, sau raportul |
+| [`ParentHomeScreen.kt`](src/main/kotlin/ro/warren/feature/parent/ParentHomeScreen.kt) | ecranul: selectorul de copii, starea goală cu butonul de demo sau raportul |
+| [`ChildProfileUi.kt`](src/main/kotlin/ro/warren/feature/parent/ChildProfileUi.kt) | bara de comutare rapidă între profilurile copiilor |
+| [`ManageChildrenSheet.kt`](src/main/kotlin/ro/warren/feature/parent/ManageChildrenSheet.kt) | foaia modală pentru administrarea profilurilor (avatar, redenumire, ștergere QR) |
 | [`FeedStatusHeroCard.kt`](src/main/kotlin/ro/warren/feature/parent/FeedStatusHeroCard.kt) | cardul-erou de sus: verde pal („Totul arată ca de obicei” 🌿) sau chihlimbar („Ceva s-a schimbat în ultimele zile” 🍂) |
 | [`DriftChart.kt`](src/main/kotlin/ro/warren/feature/parent/DriftChart.kt) | graficul animat: linia punctată a tiparului, zona chihlimbar peste normal și eticheta „X% azi” pe ultima zi |
 | [`ConversationGuide.kt`](src/main/kotlin/ro/warren/feature/parent/ConversationGuide.kt) | datele ghidului structurate în 3 carduri pe categorie de risc |

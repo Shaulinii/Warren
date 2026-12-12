@@ -95,6 +95,69 @@ class SettingsStore(context: Context) {
         get() = prefs.getLong(KEY_DISMISSED_SEVERE_BEFORE, 0L)
         set(value) = prefs.edit().putLong(KEY_DISMISSED_SEVERE_BEFORE, value).apply()
 
+    /** Lista copiilor asociați pe telefonul părintelui (cu migrare automată din modul cu un singur copil). */
+    val pairedChildren: List<PairedChild>
+        get() {
+            val raw = prefs.getString(KEY_PAIRED_CHILDREN, null)
+            if (raw != null) return PairedChildCodec.decode(raw)
+            val legacyId = pairId
+            return if (role == Role.PARENT && legacyId != null) {
+                listOf(PairedChild(legacyId, "Copil 1"))
+            } else {
+                emptyList()
+            }
+        }
+
+    /** Copilul selectat activ pe tabloul părintelui. */
+    var activeChildPairId: String?
+        get() {
+            val stored = prefs.getString(KEY_ACTIVE_CHILD_PAIR_ID, null)
+            val list = pairedChildren
+            return stored?.takeIf { id -> list.any { it.pairId == id } }
+                ?: list.firstOrNull()?.pairId
+                ?: pairId
+        }
+        set(value) {
+            prefs.edit().apply {
+                if (value == null) remove(KEY_ACTIVE_CHILD_PAIR_ID) else putString(KEY_ACTIVE_CHILD_PAIR_ID, value)
+            }.apply()
+        }
+
+    /** Adaugă sau actualizează un copil asociat și îl selectează ca profil activ. */
+    fun addPairedChild(pairId: String, name: String) {
+        val current = pairedChildren
+        val cleanName = name.trim().ifBlank { "Copil ${current.size + 1}" }
+        val updated = current.filterNot { it.pairId == pairId } + PairedChild(pairId, cleanName)
+        prefs.edit().putString(KEY_PAIRED_CHILDREN, PairedChildCodec.encode(updated)).apply()
+        activeChildPairId = pairId
+        this.pairId = pairId
+    }
+
+    /** Schimbă numele afișat pentru un copil asociat. */
+    fun renamePairedChild(pairId: String, newName: String) {
+        val clean = newName.trim().takeIf { it.isNotEmpty() } ?: return
+        val updated = pairedChildren.map { if (it.pairId == pairId) it.copy(name = clean) else it }
+        prefs.edit().putString(KEY_PAIRED_CHILDREN, PairedChildCodec.encode(updated)).apply()
+    }
+
+    /** Elimină profilul și codul QR al unui copil asociat. */
+    fun removePairedChild(pairId: String) {
+        val updated = pairedChildren.filterNot { it.pairId == pairId }
+        prefs.edit().putString(KEY_PAIRED_CHILDREN, PairedChildCodec.encode(updated)).apply()
+        val nextId = updated.firstOrNull()?.pairId
+        if (activeChildPairId == pairId || nextId == null) {
+            activeChildPairId = nextId
+        }
+        this.pairId = nextId
+    }
+
+    fun dismissedSevereBefore(pairId: String): Long =
+        prefs.getLong("$PREFIX_DISMISSED_SEVERE$pairId", dismissedSevereBeforeMillis)
+
+    fun setDismissedSevereBefore(pairId: String, millis: Long) {
+        prefs.edit().putLong("$PREFIX_DISMISSED_SEVERE$pairId", millis).apply()
+    }
+
     /** Șterge tot: rolul, PIN-ul, vârsta, vizibilitatea și datele perechii. Telefonul se configurează din nou. */
     fun reset() = prefs.edit().clear().apply()
 
@@ -124,5 +187,8 @@ class SettingsStore(context: Context) {
         const val PREFIX_NOTIF_AT = "notif_at_"
         const val PREFIX_NOTIF_SHARE = "notif_share_"
         const val KEY_DISMISSED_SEVERE_BEFORE = "dismissed_severe_before_millis"
+        const val KEY_PAIRED_CHILDREN = "paired_children"
+        const val KEY_ACTIVE_CHILD_PAIR_ID = "active_child_pair_id"
+        const val PREFIX_DISMISSED_SEVERE = "dismissed_severe_"
     }
 }

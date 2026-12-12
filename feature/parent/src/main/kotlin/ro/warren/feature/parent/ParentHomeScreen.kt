@@ -15,6 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,12 +38,45 @@ fun ParentHomeScreen(
     /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
     onClear: (() -> Unit)?,
     onDismissSevereSignal: ((WarrenAlert.SevereSignal) -> Unit)? = null,
+    children: List<ChildProfileItem> = emptyList(),
+    selectedChildId: String? = null,
+    onSelectChild: (String) -> Unit = {},
+    onAddChild: (() -> Unit)? = null,
+    onRenameChild: ((pairId: String, newName: String) -> Unit)? = null,
+    onRemoveChild: ((pairId: String) -> Unit)? = null,
 ) {
+    var showManage by rememberSaveable { mutableStateOf(false) }
+    val selectedChild = children.firstOrNull { it.pairId == selectedChildId }
+
+    if (showManage) {
+        ManageChildrenSheet(
+            children = children,
+            onAddChild = onAddChild,
+            onRename = onRenameChild,
+            onRemove = onRemoveChild,
+            onDismiss = { showManage = false },
+        )
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            text = if (selectedChild != null) "Feed-ul · ${selectedChild.name}" else "Feed-ul copilului tău",
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        if (children.isNotEmpty() || onAddChild != null) {
+            ChildSwitcherBar(
+                children = children,
+                selectedPairId = selectedChildId,
+                onSelect = onSelectChild,
+                onAddChild = onAddChild,
+                onManageChildren = if (onRenameChild != null || onRemoveChild != null) {
+                    { showManage = true }
+                } else null,
+            )
+        }
         report?.severeSignals?.lastOrNull()?.let { signal ->
             SevereSignalCard(
                 signal = signal,

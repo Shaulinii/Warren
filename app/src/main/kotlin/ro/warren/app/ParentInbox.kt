@@ -20,11 +20,14 @@ import ro.warren.transport.ParentMessageCodec
  * Pe telefonul părintelui: plicurile de la releu → decriptate cu cheia privată (care nu pleacă
  * de pe telefon) → raportul afișat. Fiecare raport zilnic nou îl înlocuiește pe cel vechi.
  */
-internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
-    val pairId = settings.pairId ?: return emptyFlow()
+internal fun AppContainer.liveParentReports(
+    pairId: String? = settings.activeChildPairId ?: settings.pairId,
+    childName: String? = null,
+): Flow<ParentReport> {
+    val activePairId = pairId ?: return emptyFlow()
     val publicKey = settings.ownPublicKey?.let(WarrenKeys::decodePublic) ?: return emptyFlow()
     val privateKey = settings.ownPrivateKey?.let(WarrenKeys::decodePrivate) ?: return emptyFlow()
-    val cipher = EciesCipher(publicKey, privateKey, pairId = pairId)
+    val cipher = EciesCipher(publicKey, privateKey, pairId = activePairId)
     val detector = driftDetector as? SustainedDriftDetector ?: SustainedDriftDetector()
 
     return flow {
@@ -32,7 +35,7 @@ internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
         val alerts = mutableListOf<WarrenAlert>()
         var messages = 0
         var bytes = 0
-        relay.receive(pairId).collect { envelope ->
+        relay.receive(activePairId).collect { envelope ->
             messages++
             bytes += envelope.ciphertext.size
             val message = runCatching { ParentMessageCodec.decode(cipher.decrypt(envelope.ciphertext)) }.getOrNull()
@@ -44,7 +47,7 @@ internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
                 }
                 is ParentMessage.Alert -> if (message.alert !in alerts) {
                     alerts += message.alert
-                    parentNotifier.notify(message.alert)
+                    parentNotifier.notify(message.alert, scopeKey = activePairId, childName = childName)
                 }
                 null -> return@collect
             }
@@ -54,7 +57,7 @@ internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
                     baseline = detector.buildBaseline(summaries),
                     alerts = alerts.toList(),
                     serverView = ServerView(
-                        pairId = pairId,
+                        pairId = activePairId,
                         messages = messages,
                         bytes = bytes,
                         sampleHex = envelope.ciphertext.joinToString("") { "%02x".format(it) },

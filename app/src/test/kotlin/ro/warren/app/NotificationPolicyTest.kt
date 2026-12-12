@@ -109,4 +109,17 @@ class NotificationPolicyTest {
         assertEquals(NotificationPolicy.notificationIdFor(d1), NotificationPolicy.notificationIdFor(d2))
         assertNotEquals(NotificationPolicy.notificationIdFor(d1), NotificationPolicy.notificationIdFor(s1))
     }
+
+    @Test
+    fun `doi copii diferiti au cooldown si id-uri de notificare independente`() {
+        val alert = drift(RiskCategory.BODY_IMAGE, 0.30)
+
+        assertEquals(NotificationDecision.NOTIFY, policy.evaluate(alert, scopeKey = "pair-ana"))
+        assertEquals(NotificationDecision.NOTIFY, policy.evaluate(alert, scopeKey = "pair-matei"))
+        assertEquals(NotificationDecision.SKIP, policy.evaluate(alert, scopeKey = "pair-ana"))
+        assertNotEquals(
+            NotificationPolicy.notificationIdFor(alert, scopeKey = "pair-ana"),
+            NotificationPolicy.notificationIdFor(alert, scopeKey = "pair-matei"),
+        )
+    }
 }

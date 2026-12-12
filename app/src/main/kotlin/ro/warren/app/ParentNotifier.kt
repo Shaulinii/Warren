@@ -23,8 +23,8 @@ class ParentNotifier(
     private val context: Context,
     private val policy: NotificationPolicy,
 ) {
-    fun notify(alert: WarrenAlert) {
-        val decision = synchronized(policy) { policy.evaluate(alert) }
+    fun notify(alert: WarrenAlert, scopeKey: String = "", childName: String? = null) {
+        val decision = synchronized(policy) { policy.evaluate(alert, scopeKey) }
         if (decision == NotificationDecision.SKIP) return
 
         runCatching {
@@ -36,17 +36,18 @@ class ParentNotifier(
 
             ensureChannel()
 
-            val notificationId = NotificationPolicy.notificationIdFor(alert)
+            val notificationId = NotificationPolicy.notificationIdFor(alert, scopeKey)
+            val prefix = childName?.takeIf { it.isNotBlank() }?.let { "$it · " }.orEmpty()
             val (icon, title, body) = when (alert) {
                 is WarrenAlert.Drift -> Triple(
                     android.R.drawable.ic_dialog_info,
-                    "Ceva s-a schimbat în feed",
+                    "${prefix}Ceva s-a schimbat în feed",
                     "În ultimele ${alert.sustainedDays} zile, ${(alert.currentShare * 100).roundToInt()}% " +
                         "din feed a fost despre ${alert.category.labelRo}.",
                 )
                 is WarrenAlert.SevereSignal -> Triple(
                     android.R.drawable.ic_dialog_alert,
-                    "Semnal grav detectat",
+                    "${prefix}Semnal grav detectat",
                     "Copilul a văzut conținut îngrijorător (${alert.category.labelRo}). " +
                         "Warren i-a arătat resursele de ajutor.",
                 )
@@ -79,9 +80,9 @@ class ParentNotifier(
         }
     }
 
-    fun cancel(alert: WarrenAlert) {
+    fun cancel(alert: WarrenAlert, scopeKey: String = "") {
         runCatching {
-            NotificationManagerCompat.from(context).cancel(NotificationPolicy.notificationIdFor(alert))
+            NotificationManagerCompat.from(context).cancel(NotificationPolicy.notificationIdFor(alert, scopeKey))
         }
     }
 

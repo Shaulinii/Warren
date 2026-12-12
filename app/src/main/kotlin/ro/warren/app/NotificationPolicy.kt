@@ -32,15 +32,16 @@ class NotificationPolicy(
     private val silentUpdateDelta: Double = 0.10,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    fun evaluate(alert: WarrenAlert): NotificationDecision {
+    fun evaluate(alert: WarrenAlert, scopeKey: String = ""): NotificationDecision {
         val currentTime = now()
         if (currentTime - alert.createdAtMillis > maxAlertAgeMillis) {
             return NotificationDecision.SKIP
         }
 
+        val prefix = if (scopeKey.isNotBlank()) "$scopeKey:" else ""
         val (key, cooldown) = when (alert) {
-            is WarrenAlert.Drift -> "drift:${alert.category.name}" to driftCooldownMillis
-            is WarrenAlert.SevereSignal -> "severe:${alert.category.name}" to severeCooldownMillis
+            is WarrenAlert.Drift -> "${prefix}drift:${alert.category.name}" to driftCooldownMillis
+            is WarrenAlert.SevereSignal -> "${prefix}severe:${alert.category.name}" to severeCooldownMillis
         }
 
         val lastAt = history.lastNotifiedAt(key)
@@ -66,10 +67,13 @@ class NotificationPolicy(
         const val DEFAULT_SEVERE_COOLDOWN_MS = 10L * 60 * 1000
         const val DEFAULT_MAX_ALERT_AGE_MS = 2L * 60 * 1000
 
-        /** ID fix pe tip de alertă și categorie, ca notificările noi să o înlocuiască pe cea veche. */
-        fun notificationIdFor(alert: WarrenAlert): Int = when (alert) {
-            is WarrenAlert.Drift -> 1_000 + alert.category.ordinal
-            is WarrenAlert.SevereSignal -> 2_000 + alert.category.ordinal
+        /** ID fix pe tip de alertă, categorie și copil ([scopeKey]), ca profilurile să nu se suprascrie între ele. */
+        fun notificationIdFor(alert: WarrenAlert, scopeKey: String = ""): Int {
+            val base = when (alert) {
+                is WarrenAlert.Drift -> 1_000 + alert.category.ordinal
+                is WarrenAlert.SevereSignal -> 2_000 + alert.category.ordinal
+            }
+            return if (scopeKey.isBlank()) base else 31 * scopeKey.hashCode() + base
         }
     }
 }
