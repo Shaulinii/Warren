@@ -1,0 +1,6 @@
+# core:data: stocarea locală
+
+- `RoomContentRepository` implementează `ContentRepository`: postările clasificate, cu amprenta ca cheie primară, deci fără duplicate, și rezumatele zilnice.
+- `SettingsStore` păstrează rolul, hash-ul PIN-ului părintelui, vârsta copilului și vizibilitatea.
+
+Datele stau doar pe telefonul pe care au fost create. Stare: **funcțional**.

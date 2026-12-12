@@ -1,0 +1,19 @@
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Sistem
+.DS_Store
+Thumbs.db
+
+# Secrete
+*.jks
+*.keystore
+keystore.properties
