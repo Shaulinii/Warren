@@ -15,6 +15,10 @@ Implementează `Classifier`: `ContentItem` → `Classification` (subiecte, categ
    - `WATCH` pentru orice alt risc: contează doar ca tendință, în detectarea derivei;
    - `NONE` altfel.
 
+## A doua opinie: `AiAssistedClassifier`
+
+Învelește `KeywordClassifier`. Când cuvintele cheie nu găsesc niciun risc, descrierea și hashtag-urile merg la un judecător AI (din [`feature:ai`](../ai/README.md), legat în `AppContainer`). Ce găsește AI-ul e mereu `WATCH` și apare în `matchedTerms` ca „AI 82%”. Textele cu mai puțin de 15 litere nu merg la AI. Dacă AI-ul lipsește sau dă eroare, rămâne clasificarea cu cuvinte cheie. Testat în `AiAssistedClassifierTest`.
+
 ## Cum se scriu termenii
 
 | Termen | Se potrivește cu | Nu se potrivește cu |

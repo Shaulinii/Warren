@@ -98,6 +98,6 @@ internal suspend fun AppContainer.removeDemoHistoryAndSend(today: LocalDate = Lo
 }
 
 internal suspend fun AppContainer.loadDemoHistoryAndSend(today: LocalDate = LocalDate.now()): SentReport? {
-    demo.generate(endDate = today).forEach { repository.saveIfNew(ClassifiedItem(it, classifier.classify(it))) }
+    demo.generate(endDate = today).forEach { repository.saveIfNew(ClassifiedItem(it, keywordClassifier.classify(it))) }
     return sendReportToParent(today = today)
 }

@@ -66,6 +66,10 @@ class KeywordClassifierTest {
     fun `expresiile sunt gasite si in hashtag-uri lipite`() {
         assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("", "whatieatinaday").risks)
         assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("", "thinspo2024").risks)
+        listOf("wieiad", "caloriedeficit", "caloricdeficit", "skinnytok").forEach {
+            assertEquals(it, setOf(RiskCategory.BODY_IMAGE), classify("", it).risks)
+        }
+        assertEquals(setOf(RiskCategory.BODY_IMAGE), classify("my wieiad on a calorie deficit").risks)
     }
 
     @Test

@@ -34,6 +34,7 @@ include(
 // Logica și ecranele.
 include(
     ":feature:classifier",
+    ":feature:ai",
     ":feature:analysis",
     ":feature:pairing",
     ":feature:transport",

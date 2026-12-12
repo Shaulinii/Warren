@@ -45,6 +45,8 @@ fun ChildHomeScreen(
     visibility: ChildVisibility = ChildVisibility.MINIMAL,
     /** Doar pentru prezentare: ultimele postări citite. `null` ascunde lista. */
     recentPosts: List<ClassifiedItem>? = null,
+    /** Părintele a pornit analiza AI. Copilul află asta: Warren nu ascunde ce face. */
+    aiEnabled: Boolean = false,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -61,6 +63,13 @@ fun ChildHomeScreen(
             style = MaterialTheme.typography.bodyLarge,
         )
         if (collectorEnabled) Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
+        if (collectorEnabled && aiEnabled) {
+            Text(
+                "Analiza AI e pornită. Modelul rulează doar pe acest telefon.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         ChildStatsCard(stats, visibility)
         recentPosts?.let { RecentPostsCard(it) }
         if (onSendReport != null) {

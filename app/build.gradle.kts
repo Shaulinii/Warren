@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":collector:instagram"))
 
     implementation(project(":feature:classifier"))
+    implementation(project(":feature:ai"))
     implementation(project(":feature:analysis"))
     implementation(project(":feature:pairing"))
     implementation(project(":feature:transport"))
