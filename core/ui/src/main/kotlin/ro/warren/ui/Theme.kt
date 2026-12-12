@@ -14,6 +14,9 @@ object WarrenColors {
     val Sand = Color(0xFFF6F1E7)
     val Ink = Color(0xFF1D2521)
     val Alert = Color(0xFFB3261E)
+    val SandDark = Color(0xFFEDE5D6)
+    val GreenPale = Color(0xFFD6EADF)
+    val AlertPale = Color(0xFFF8DEDA)
 }
 
 private val Light = lightColorScheme(
@@ -23,10 +26,18 @@ private val Light = lightColorScheme(
     onBackground = WarrenColors.Ink,
     onSurface = WarrenColors.Ink,
     error = WarrenColors.Alert,
+    errorContainer = WarrenColors.AlertPale,
+    onErrorContainer = Color(0xFF5C1410),
+    secondaryContainer = WarrenColors.GreenPale,
+    onSecondaryContainer = WarrenColors.Ink,
+    surfaceContainer = WarrenColors.SandDark,
+    surfaceVariant = WarrenColors.SandDark,
+    onSurfaceVariant = Color(0xFF55605A),
 )
 
 private val Dark = darkColorScheme(
     primary = WarrenColors.GreenLight,
+    secondaryContainer = Color(0xFF2B4A3B),
     error = Color(0xFFF2B8B5),
 )
 

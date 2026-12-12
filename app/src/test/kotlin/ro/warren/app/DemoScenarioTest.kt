@@ -3,9 +3,11 @@ package ro.warren.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ro.warren.analysis.DailySummaries
 import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.classifier.KeywordClassifier
 import ro.warren.demo.DemoHistoryGenerator
+import ro.warren.model.ClassifiedItem
 import ro.warren.model.ContentItem
 import ro.warren.model.DailySummary
 import ro.warren.model.RiskCategory
@@ -27,15 +29,7 @@ class DemoScenarioTest {
     private fun dayOf(item: ContentItem) = Instant.ofEpochMilli(item.seenAtMillis).atZone(zone).toLocalDate()
 
     private fun summaries(upTo: LocalDate): List<DailySummary> =
-        items.filter { dayOf(it) <= upTo }.groupBy(::dayOf).toSortedMap().map { (date, dayItems) ->
-            val classifications = dayItems.map(classifier::classify)
-            DailySummary(
-                date = date,
-                totalItems = dayItems.size,
-                riskCounts = classifications.flatMap { it.risks }.groupingBy { it }.eachCount(),
-                topicCounts = classifications.flatMap { it.topics }.groupingBy { it }.eachCount(),
-            )
-        }
+        DailySummaries.of(items.filter { dayOf(it) <= upTo }.map { ClassifiedItem(it, classifier.classify(it)) }, zone)
 
     @Test
     fun `istoricul are 14 zile care se termina azi, fara duplicate`() {

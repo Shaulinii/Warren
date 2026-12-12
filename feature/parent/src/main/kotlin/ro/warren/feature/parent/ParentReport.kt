@@ -1,0 +1,25 @@
+package ro.warren.feature.parent
+
+import ro.warren.model.Baseline
+import ro.warren.model.DailySummary
+import ro.warren.model.RiskCategory
+import ro.warren.model.WarrenAlert
+
+/**
+ * Tot ce vede părintele: rezumatele zilnice, tiparul de referință și alertele.
+ * Doar cifre și categorii, exact ce primește prin `ParentMessage`.
+ */
+data class ParentReport(
+    val summaries: List<DailySummary>,
+    val baseline: Baseline?,
+    val alerts: List<WarrenAlert>,
+) {
+    val driftAlert: WarrenAlert.Drift? get() = alerts.filterIsInstance<WarrenAlert.Drift>().maxByOrNull { it.currentShare }
+
+    /** Categoria arătată în grafic: cea cu alertă, altfel cea mai prezentă în ultimele zile. */
+    val focusCategory: RiskCategory
+        get() = driftAlert?.category
+            ?: RiskCategory.entries.maxBy { category -> summaries.takeLast(3).sumOf { it.riskCounts[category] ?: 0 } }
+
+    val totalItems: Int get() = summaries.sumOf { it.totalItems }
+}

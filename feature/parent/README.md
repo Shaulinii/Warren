@@ -1,5 +1,25 @@
 # feature:parent: aplicația părintelui
 
-Raportul zilnic de derivă cu graficul evoluției feed-ului, alertele, ghidul de conversație și setarea de vizibilitate pentru copil (minim, parțial, complet).
+Ecranul principal al părintelui. Stare: **funcțional pe date demo**. Pe drumul real, datele vor veni de la telefonul copilului, prin transport.
 
-Stare: **de implementat** (acum e doar un ecran temporar).
+## Ce primește
+
+`ParentHomeScreen(report: ParentReport?, loading, onLoadDemo, onClear)`. `ParentReport` conține doar ce primește părintele prin `ParentMessage`: rezumatele zilnice, tiparul de referință și alertele. Fără textul postărilor.
+
+`app` construiește raportul (`app/.../DemoReport.kt`). Modulul ăsta doar îl afișează.
+
+## Fișierele
+
+| Fișier | Ce face |
+|---|---|
+| `ParentHomeScreen.kt` | ecranul: starea goală cu butonul de demo, sau raportul |
+| `ParentReport.kt` | datele ecranului și ce categorie arată graficul |
+| `ParentCards.kt` | cardul de alertă (cu ghidul care se deschide), „nimic neobișnuit”, subiectele urmărite |
+| `DriftChart.kt` | graficul: procentul zilnic, linia punctată a tiparului, zona roșie a derivei |
+| `ConversationGuide.kt` | pașii pentru discuție, comuni plus specifici fiecărei categorii |
+| `Labels.kt` | numele categoriilor în română, procente |
+
+## De făcut
+
+- Setarea de vizibilitate pentru copil (minim, parțial, complet).
+- Primirea raportului real prin `AlertTransport`, în locul butonului de demo.
