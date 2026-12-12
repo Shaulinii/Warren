@@ -19,6 +19,9 @@ class DemoHistoryGenerator(
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val seed: Int = 7,
 ) {
+    /** Creatorii inventați de demo. După ei recunoaștem și ștergem istoricul simulat. */
+    val creators: Set<String> get() = DemoContent.creators.toSet()
+
     /**
      * @param endDate ultima zi din istoric, de obicei azi
      * @param riskSharePerDay procentul de conținut de risc pentru fiecare zi, în ordine

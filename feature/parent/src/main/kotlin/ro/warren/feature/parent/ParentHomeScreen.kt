@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,27 +24,29 @@ import androidx.compose.ui.unit.dp
  *
  * @param report raportul primit de la telefonul copilului, sau `null` dacă nu a venit încă nimic
  * @param onLoadDemo generează 14 zile de istoric simulat (doar pentru prezentare)
- * @param onLoadLive construiește raportul din postările citite pe acest telefon; `null` ascunde butonul
  */
 @Composable
 fun ParentHomeScreen(
     report: ParentReport?,
     loading: Boolean,
     onLoadDemo: () -> Unit,
-    onClear: () -> Unit,
-    onLoadLive: (() -> Unit)? = null,
+    /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
+    onClear: (() -> Unit)?,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
+        report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
         if (report == null || report.summaries.isEmpty()) {
-            EmptyState(loading, onLoadDemo, onLoadLive)
+            EmptyState(loading, onLoadDemo)
         } else {
             Report(report)
-            TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Închide raportul")
+            if (onClear != null) {
+                TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Șterge datele demo")
+                }
             }
         }
     }
@@ -86,18 +87,13 @@ private fun Report(report: ParentReport) {
 }
 
 @Composable
-private fun EmptyState(loading: Boolean, onLoadDemo: () -> Unit, onLoadLive: (() -> Unit)?) {
+private fun EmptyState(loading: Boolean, onLoadDemo: () -> Unit) {
     SectionCard("Încă nu avem date") {
         Text("Primul raport vine după ce telefonul copilului e asociat și strânge câteva zile de feed.")
         Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Text("Încarcă demo: 14 zile de istoric")
-            }
-        }
-        if (onLoadLive != null) {
-            OutlinedButton(onClick = onLoadLive, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
-                Text("Raport din postările citite pe acest telefon")
             }
         }
     }

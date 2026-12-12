@@ -38,6 +38,13 @@ class SuggestionTest {
     }
 
     @Test
+    fun `atentionarile de timp au prioritate fata de riscuri`() {
+        assertEquals("Ai derulat mult azi. Poate e un moment bun pentru o pauză.", suggestion(day(LONG_SCROLL_ITEMS), riskHint = "risc"))
+        assertEquals("risc", suggestion(day(30), riskHint = "risc"))
+        assertEquals("Nimic de semnalat azi.", suggestion(null))
+    }
+
+    @Test
     fun `feed-ul ingust e semnalat`() {
         assert(suggestion(day(40, diversity = 0.4)).contains("acelorași lucruri"))
     }

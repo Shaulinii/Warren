@@ -1,5 +1,13 @@
 package ro.warren.app
 
+import androidx.compose.runtime.LaunchedEffect
+
+import kotlinx.coroutines.delay
+
+import java.time.LocalDate
+
+import ro.warren.model.DailySummary
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,10 +45,6 @@ import kotlinx.coroutines.withContext
 import ro.warren.model.RiskCategory
 import ro.warren.model.Role
 import ro.warren.model.WarrenAlert
-import java.time.LocalDate
-import ro.warren.model.DailySummary
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
@@ -132,35 +137,40 @@ private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
 @Composable
 private fun ParentHome(container: AppContainer) {
     val scope = rememberCoroutineScope()
+    // Raportul real, venit prin releu de la telefonul copilului.
+    val live by remember { container.liveParentReports() }.collectAsState(initial = null)
     var report by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
-    fun load(build: suspend AppContainer.() -> ParentReport) {
-        loading = true
-        scope.launch {
-            report = withContext(Dispatchers.Default) { container.build() }
-            loading = false
-        }
-    }
     ParentHomeScreen(
-        report = report,
+        report = report ?: live,
         loading = loading,
-        onLoadDemo = { load { buildDemoReport() } },
-        onLoadLive = { load { buildLiveReport() } },
-        onClear = { report = null },
+        onLoadDemo = {
+            loading = true
+            scope.launch {
+                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                loading = false
+            }
+        },
+        onClear = if (report != null) { { report = null } } else null,
     )
 }
 
 @Composable
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val enabled = rememberCollectorEnabled()
-    // Postările se schimbă cât timp copilul derulează; rezumatul zilei se recalculează după ele.
     val recentPosts = remember { container.repository.recent(5) }
     val recent by recentPosts.collectAsState(initial = emptyList())
-    var today by remember { mutableStateOf<DailySummary?>(null) }
-    LaunchedEffect(recent) {
-        val date = LocalDate.now()
-        today = container.repository.dailySummaries(date, date).firstOrNull()
+    var reportStatus by remember { mutableStateOf<String?>(null) }
+    // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
+    var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val today = LocalDate.now()
+            stats = runCatching { container.repository.dailySummaries(today.minusDays(6), today) }.getOrDefault(stats)
+            delay(3_000)
+        }
     }
     ChildHomeScreen(
         collectorEnabled = enabled,
@@ -169,7 +179,49 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
         } else null,
         onParentSettings = onParentSettings,
-        today = today,
+        onSendReport = {
+            reportStatus = "Se trimite…"
+            scope.launch {
+                reportStatus = runCatching { container.sendReportToParent() }.fold(
+                    onSuccess = { sent ->
+                        if (sent == null) "Încă nu sunt postări de trimis."
+                        else "Trimis criptat: ${sent.items} postări din ${sent.days} zile, ca procente pe categorii."
+                    },
+                    onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                )
+            }
+        },
+        reportStatus = reportStatus,
+        onLoadDemoHistory = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Se adaugă istoricul demo…"
+                scope.launch {
+                    reportStatus = runCatching { container.loadDemoHistoryAndSend() }.fold(
+                        onSuccess = { sent ->
+                            if (sent == null) "Telefonul nu e asociat cu un părinte."
+                            else "Istoric demo trimis criptat: ${sent.items} postări din ${sent.days} zile."
+                        },
+                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                    )
+                }
+            }
+        } else null,
+        onRemoveDemoHistory = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Se șterge istoricul demo…"
+                scope.launch {
+                    reportStatus = runCatching { container.removeDemoHistoryAndSend() }.fold(
+                        onSuccess = { (removed, sent) ->
+                            "Am șters $removed postări demo. " +
+                                (sent?.let { "Părintele vede acum doar datele reale: ${it.items} postări din ${it.days} zile." }
+                                    ?: "Nu mai sunt postări reale de trimis.")
+                        },
+                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                    )
+                }
+            }
+        } else null,
+        stats = stats,
         visibility = container.settings.visibility,
         recentPosts = if (BuildConfig.DEBUG) recent else null,
     )

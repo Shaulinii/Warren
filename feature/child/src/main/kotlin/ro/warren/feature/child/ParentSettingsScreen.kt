@@ -2,7 +2,6 @@ package ro.warren.feature.child
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,8 @@ import ro.warren.model.ChildVisibility
  * Setările de pe telefonul copilului, deschise doar după PIN-ul părintelui.
  * Aici părintele alege și cât vede copilul din propriul feed ([ChildVisibility]).
  *
+ * Aici părintele alege și cât vede copilul din propriul feed ([ChildVisibility]).
+ *
  * TODO: alegerea vârstei.
  */
 @Composable
@@ -34,7 +35,7 @@ fun ParentSettingsScreen(
     onReset: () -> Unit,
     onBack: () -> Unit,
     visibility: ChildVisibility = ChildVisibility.MINIMAL,
-    onVisibilityChange: (ChildVisibility) -> Unit = {},
+    onVisibilityChange: ((ChildVisibility) -> Unit)? = null,
     collectorEnabled: Boolean = true,
     onEnableCollector: () -> Unit = {},
 ) {
@@ -49,14 +50,13 @@ fun ParentSettingsScreen(
             "Ai deschis setările cu PIN-ul tău. Copilul nu poate opri sau reseta Warren fără el.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        Text("Ce vede copilul pe ecranul lui", style = MaterialTheme.typography.titleMedium)
-        ChildVisibility.entries.forEach { option ->
-            Row(
-                Modifier.fillMaxWidth().selectable(selected = option == visibility, onClick = { onVisibilityChange(option) }),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option == visibility, onClick = { onVisibilityChange(option) })
-                Text(option.description, style = MaterialTheme.typography.bodyMedium)
+        if (onVisibilityChange != null) {
+            Text("Ce vede copilul din propriul feed", style = MaterialTheme.typography.titleMedium)
+            ChildVisibility.entries.forEach { option ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = option == visibility, onClick = { onVisibilityChange(option) })
+                    Text(option.description, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
         if (!confirming) {
@@ -81,7 +81,7 @@ fun ParentSettingsScreen(
 
 private val ChildVisibility.description: String
     get() = when (this) {
-        ChildVisibility.MINIMAL -> "Nimic, doar ecranul de ajutor când e nevoie"
-        ChildVisibility.PARTIAL -> "Sugestii pentru un feed mai echilibrat, fără cifre"
-        ChildVisibility.FULL -> "Cifrele zilei și sugestiile"
+        ChildVisibility.MINIMAL -> "Nimic, doar ecranul de criză"
+        ChildVisibility.PARTIAL -> "Sugestii, fără cifre"
+        ChildVisibility.FULL -> "Tot: categorii, procente și sugestii"
     }

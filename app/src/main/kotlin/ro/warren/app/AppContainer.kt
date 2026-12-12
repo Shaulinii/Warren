@@ -19,6 +19,7 @@ import ro.warren.model.ContentRepository
 import ro.warren.model.DriftDetector
 import ro.warren.model.PlatformParser
 import ro.warren.transport.InMemoryTransport
+import ro.warren.transport.RelayTransport
 
 /**
  * Singurul loc unde se aleg implementările. Ca să înlocuiești o piesă
@@ -28,7 +29,11 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsStore(context)
-    val repository: ContentRepository = RoomContentRepository.create(context)
+    private val roomRepository = RoomContentRepository.create(context)
+    val repository: ContentRepository = roomRepository
+
+    /** Scoate din baza locală postările generate de demo. Cele reale rămân. */
+    suspend fun removeDemoHistory(): Int = roomRepository.deleteByCreators(demo.creators)
 
     val parsers: List<PlatformParser> = listOf(
         TikTokParser(),
@@ -39,13 +44,16 @@ class AppContainer(context: Context) {
     val classifier: Classifier = KeywordClassifier()
     val driftDetector: DriftDetector = SustainedDriftDetector()
     // Criptarea (EciesCipher) se creează per pereche, din cheile schimbate prin QR. Vezi SecureChannel.
+    // Demo-ul de 14 zile rulează ambele capete pe același telefon, în memorie.
     val transport: AlertTransport = InMemoryTransport()
+    // Datele reale merg de la copil la părinte prin serverul-releu (server/relay). Vezi ParentLink și ParentInbox.
+    val relay = RelayTransport(BuildConfig.RELAY_URL)
     val demo = DemoHistoryGenerator()
 
     /** Încercările de PIN, ținute la nivel de aplicație ca blocarea să nu dispară la rotirea ecranului. */
     val pinAttempts = PinAttempts()
 
-    val severeSignals = SevereSignalHandler(context.applicationContext)
+    val severeSignals = SevereSignalHandler(context.applicationContext, onAlert = { sendSevereSignal(it) })
 
     val pipeline = ContentPipeline(classifier, repository, appScope, severeSignals::handle)
 }

@@ -16,8 +16,10 @@ Ecranul principal al părintelui. Stare: **funcțional pe date demo**. Pe drumul
 | `ParentReport.kt` | datele ecranului și ce categorie arată graficul |
 | `ParentCards.kt` | cardul de alertă (cu ghidul care se deschide), „nimic neobișnuit”, subiectele urmărite |
 | `DriftChart.kt` | graficul: procentul zilnic, linia punctată a tiparului, zona roșie a derivei |
+| `HabitsCard.kt` | obiceiurile din ultimele 3 zile față de primele zile: platforme, ore târzii, varietatea feed-ului |
+| `ViewingHabits.kt` | calculul pentru `HabitsCard`, cu pragurile de atenționare (testat) |
 | `ConversationGuide.kt` | pașii pentru discuție, comuni plus specifici fiecărei categorii |
-| `Labels.kt` | numele categoriilor în română, procente |
+| `Labels.kt` | numele categoriilor de risc în română, procente (subiectele și platformele sunt în `core:ui`) |
 
 ## De făcut
 

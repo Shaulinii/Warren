@@ -21,7 +21,7 @@ import ro.warren.model.DailySummary
 /**
  * Ecranul copilului. Aplicația e mereu vizibilă: copilul știe că Warren rulează.
  *
- * Sub mesajul de stare, feed-ul de azi (cât permite părintele) și, doar în demo, ultimele postări citite.
+ * Copilul își vede propriul feed cât a ales părintele ([ChildVisibility]), prin [ChildStatsCard].
  */
 @Composable
 fun ChildHomeScreen(
@@ -31,7 +31,17 @@ fun ChildHomeScreen(
     onSimulateSevereSignal: (() -> Unit)? = null,
     /** Deschide setările, după PIN-ul părintelui. */
     onParentSettings: (() -> Unit)? = null,
-    today: DailySummary? = null,
+    /** Trimite acum raportul (categorii și cifre, criptat) spre părinte. `null` ascunde butonul. */
+    onSendReport: (() -> Unit)? = null,
+    /** Ce s-a întâmplat la ultima trimitere, afișat sub buton. */
+    reportStatus: String? = null,
+    /** Doar pentru prezentare: adaugă 14 zile de istoric simulat și trimite raportul. `null` îl ascunde. */
+    onLoadDemoHistory: (() -> Unit)? = null,
+    /** Doar pentru prezentare: scoate istoricul simulat; părintele vede din nou doar datele reale. */
+    onRemoveDemoHistory: (() -> Unit)? = null,
+    /** Rezumatele zilnice de pe acest telefon, pentru raportul propriu al copilului. */
+    stats: List<DailySummary> = emptyList(),
+    /** Cât vede copilul din propriul raport. Alege părintele. */
     visibility: ChildVisibility = ChildVisibility.MINIMAL,
     /** Doar pentru prezentare: ultimele postări citite. `null` ascunde lista. */
     recentPosts: List<ClassifiedItem>? = null,
@@ -46,13 +56,25 @@ fun ChildHomeScreen(
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            "Warren citește doar textul postărilor din TikTok, YouTube Shorts și Instagram Reels. Nu face capturi de ecran, " +
-                "nu citește mesaje, iar datele nu pleacă de pe telefonul tău.",
+            "Warren citește doar textul postărilor din TikTok, YouTube și Instagram. Nu face capturi de ecran " +
+                "și nu citește mesaje. Postările nu pleacă de pe telefonul tău: părintele primește doar categorii și procente, criptate.",
             style = MaterialTheme.typography.bodyLarge,
         )
         if (collectorEnabled) Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
-        if (collectorEnabled) TodayCard(today, visibility)
+        ChildStatsCard(stats, visibility)
         recentPosts?.let { RecentPostsCard(it) }
+        if (onSendReport != null) {
+            OutlinedButton(onClick = onSendReport) { Text("Trimite raportul acum") }
+            if (reportStatus != null) {
+                Text(reportStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onLoadDemoHistory != null) {
+            OutlinedButton(onClick = onLoadDemoHistory) { Text("Demo: adaugă 14 zile de istoric") }
+        }
+        if (onRemoveDemoHistory != null) {
+            OutlinedButton(onClick = onRemoveDemoHistory) { Text("Demo: șterge istoricul demo") }
+        }
         if (onSimulateSevereSignal != null) {
             OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }
         }

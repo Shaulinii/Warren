@@ -1,6 +1,6 @@
 # core:data: stocarea locală
 
-- `RoomContentRepository` implementează `ContentRepository`: postările clasificate, cu amprenta ca cheie primară, deci fără duplicate, și rezumatele zilnice.
+- `RoomContentRepository` implementează `ContentRepository`: postările clasificate, cu amprenta ca cheie primară, deci fără duplicate, și rezumatele zilnice. În plus, `deleteByCreators` scoate istoricul demo (după creatorii inventați), fără să atingă datele reale.
 - `SettingsStore` păstrează rolul, hash-ul PIN-ului părintelui, vârsta copilului, vizibilitatea și datele perechii QR (`pairId`, `pendingPairId`, `peerPublicKey`, `ownPublicKey`, `ownPrivateKey`). `reset()` le șterge pe toate.
 
 Datele stau doar pe telefonul pe care au fost create. Stare: **funcțional**.

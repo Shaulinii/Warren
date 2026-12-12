@@ -6,5 +6,6 @@
 - Sare peste nodurile invizibile, adică peste video-urile preîncărcate.
 - Citește ecranul după ce derularea se oprește (400 ms), dar măcar o dată la 1,5 s.
 - În debug scrie arborele în logcat, cu tag-ul `WarrenTree`.
+- `CollectorStatus.running` spune dacă serviciul rulează cu adevărat, nu doar dacă e bifat în setări. Aplicația copilului arată un avertisment roșu când nu rulează.
 
 Stare: **funcțional**, netestat încă pe telefon.

@@ -30,8 +30,11 @@ class RoomContentRepository private constructor(
 
     override suspend fun clear() = dao.clear()
 
+    /** Șterge postările acestor creatori (folosit ca să scoatem istoricul demo). Întoarce câte au fost șterse. */
+    suspend fun deleteByCreators(creators: Collection<String>): Int = dao.deleteByCreators(creators.toList())
+
     companion object {
-        fun create(context: Context, zone: ZoneId = ZoneId.systemDefault()): ContentRepository =
+        fun create(context: Context, zone: ZoneId = ZoneId.systemDefault()): RoomContentRepository =
             RoomContentRepository(WarrenDatabase.create(context).content(), zone)
     }
 }

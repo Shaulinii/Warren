@@ -1,6 +1,6 @@
 # feature:pairing: asocierea prin QR
 
-Stare: **implementat** (fără confirmare automată; confirmarea automată pe telefonul părintelui vine odată cu serverul-releu).
+Stare: **implementat**, cu confirmare automată: după scanare, telefonul copilului anunță releul, iar telefonul părintelui trece singur la panou.
 
 Părintele generează o pereche de chei P-256 și un `pairId`, le afișează într-un cod QR, iar copilul le scanează cu camera fără a avea nevoie de permisiunea `CAMERA`.
 
@@ -18,7 +18,7 @@ warren://pair?v=1&id=<pairId>&pk=<cheia publică a părintelui>
 
 - [`PairingPayload.kt`](src/main/kotlin/ro/warren/feature/pairing/PairingPayload.kt): codarea, decodarea și validarea (inclusiv prin `WarrenKeys.decodePublic`) în Kotlin pur.
 - [`QrCode.kt`](src/main/kotlin/ro/warren/feature/pairing/QrCode.kt): `QrCode(text)` desenează codul cu ZXing pe `Canvas`, alb-negru indiferent de tema sistemului.
-- [`ParentPairingScreen.kt`](src/main/kotlin/ro/warren/feature/pairing/ParentPairingScreen.kt): ecranul părintelui cu codul QR și butonul „Copilul a scanat codul”.
+- [`ParentPairingScreen.kt`](src/main/kotlin/ro/warren/feature/pairing/ParentPairingScreen.kt): ecranul părintelui cu codul QR și „Aștept telefonul copilului…”; în build-ul debug are și „Confirmă manual”.
 - [`ChildPairingScreen.kt`](src/main/kotlin/ro/warren/feature/pairing/ChildPairingScreen.kt): ecranul copilului cu scanarea prin Google Play Services Code Scanner.
 - [`PairingPayloadTest.kt`](src/test/kotlin/ro/warren/feature/pairing/PairingPayloadTest.kt): teste unitare pentru codare/decodare și cazuri invalide.
 

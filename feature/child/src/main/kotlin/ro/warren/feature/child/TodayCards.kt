@@ -11,44 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import ro.warren.model.ChildVisibility
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.DailySummary
 import ro.warren.model.Topic
 import ro.warren.ui.label
-import kotlin.math.roundToInt
-
-/**
- * Feed-ul copilului de azi, cât îi permite părintele să vadă ([ChildVisibility]):
- * - [ChildVisibility.MINIMAL]: nimic;
- * - [ChildVisibility.PARTIAL]: o sugestie, fără cifre;
- * - [ChildVisibility.FULL]: cifrele zilei și sugestia.
- *
- * Categoriile de risc nu apar niciodată aici: copilului nu i se arată alerte.
- */
-@Composable
-fun TodayCard(today: DailySummary?, visibility: ChildVisibility) {
-    if (visibility == ChildVisibility.MINIMAL) return
-    ChildCard("Feed-ul tău de azi") {
-        if (today == null || today.totalItems == 0) {
-            Text("Încă n-ai derulat nimic azi.", style = MaterialTheme.typography.bodyMedium)
-            return@ChildCard
-        }
-        if (visibility == ChildVisibility.FULL) {
-            Text("Ai văzut ${today.totalItems} postări.", style = MaterialTheme.typography.bodyLarge)
-            val platforms = today.platformCounts.entries.sortedByDescending { it.value }
-            Text(platforms.joinToString(" · ") { "${it.key.label} ${it.value}" }, style = MaterialTheme.typography.bodyMedium)
-            val topics = today.topicCounts.filterKeys { it != Topic.OTHER }.entries.sortedByDescending { it.value }.take(3)
-            if (topics.isNotEmpty()) {
-                Text("Cel mai des: " + topics.joinToString(", ") { it.key.label.lowercase() }, style = MaterialTheme.typography.bodyMedium)
-            }
-            today.diversity?.let {
-                Text("Varietate: ${(it * 100).roundToInt()} din 100", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        Text(suggestion(today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-    }
-}
 
 /** Peste atâtea postări într-o zi, cam o oră de video scurte, îi sugerăm o pauză. */
 internal const val LONG_SCROLL_ITEMS = 120
@@ -57,18 +23,19 @@ internal const val LONG_SCROLL_ITEMS = 120
 private const val MIN_LATE_NIGHT_ITEMS = 10
 
 /**
- * O observație despre feed-ul zilei, fără cifre și fără să pomenească riscuri.
+ * Sugestia de sub statisticile copilului, fără cifre.
  *
- * Warren nu laudă și nu încurajează derularea: fie atenționează (mult timp, ore târzii,
- * un feed îngust), fie rămâne neutru.
+ * Warren nu laudă și nu încurajează derularea: fie atenționează (ore târzii, mult timp,
+ * o categorie de risc prea prezentă [riskHint], un feed îngust), fie rămâne neutru.
  */
-internal fun suggestion(today: DailySummary): String {
-    val diversity = today.diversity
+internal fun suggestion(today: DailySummary?, riskHint: String? = null): String {
+    val diversity = today?.diversity
     return when {
-        today.lateNightItems >= MIN_LATE_NIGHT_ITEMS && today.lateNightShare >= 0.3 ->
+        today != null && today.lateNightItems >= MIN_LATE_NIGHT_ITEMS && today.lateNightShare >= 0.3 ->
             "Ai derulat mult seara târziu. Somnul contează: încearcă să lași telefonul după ora 22."
-        today.totalItems >= LONG_SCROLL_ITEMS ->
+        today != null && today.totalItems >= LONG_SCROLL_ITEMS ->
             "Ai derulat mult azi. Poate e un moment bun pentru o pauză."
+        riskHint != null -> riskHint
         diversity != null && diversity < 0.6 ->
             "Feed-ul tău s-a învârtit azi în jurul acelorași lucruri. Algoritmul îți arată mai mult din ce te-a ținut pe ecran."
         else -> "Nimic de semnalat azi."
