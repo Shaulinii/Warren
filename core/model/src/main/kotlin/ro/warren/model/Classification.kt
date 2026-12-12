@@ -13,6 +13,8 @@ enum class RiskCategory {
     VIOLENCE,
     GAMBLING,
     SUBSTANCES,
+    /** Simboluri și coduri extremiste (neonaziste, legionare), discurs de ură, glorificarea atacatorilor. */
+    EXTREMISM,
 }
 
 /** Cât de grav e un conținut. */
