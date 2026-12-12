@@ -50,12 +50,12 @@ collector/youtube       YouTubeLayout + YouTubeShortsParser (Gabone)       Kotli
 collector/instagram     InstagramLayout + InstagramReelsParser (Gabone)    Kotlin pur
 feature/classifier      KeywordClassifier                                  Kotlin pur
 feature/analysis        ContentPipeline, SustainedDriftDetector            Kotlin pur
-feature/transport       InMemoryTransport (RelayTransport planificat)     Kotlin pur
+feature/transport       InMemoryTransport, RelayTransport                  Kotlin pur
 feature/demo            DemoHistoryGenerator                               Kotlin pur
 feature/pairing         asocierea prin QR
 feature/parent          ecranele părintelui
 feature/child           ecranele copilului, ecranul de criză
-server/relay            planificat
+server/relay            releul HTTP: mută doar plicuri criptate            Kotlin pur
 browser-extension       planificat
 ```
 

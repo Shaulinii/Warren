@@ -11,6 +11,11 @@ android {
         applicationId = "ro.warren"
         versionCode = 1
         versionName = "0.1-hackathon"
+
+        // Adresa releului. Implicit, telefonul conectat prin USB ajunge la laptop cu
+        // `adb reverse tcp:8787 tcp:8787`. Prin Wi-Fi: ./gradlew installDebug -Pwarren.relayUrl=http://IP:8787
+        val relayUrl = providers.gradleProperty("warren.relayUrl").getOrElse("http://127.0.0.1:8787")
+        buildConfigField("String", "RELAY_URL", "\"$relayUrl\"")
     }
 
     buildFeatures {

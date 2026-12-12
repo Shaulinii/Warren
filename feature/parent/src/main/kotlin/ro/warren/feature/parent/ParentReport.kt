@@ -24,6 +24,10 @@ data class ParentReport(
             ?: RiskCategory.entries.maxBy { category -> summaries.takeLast(3).sumOf { it.riskCounts[category] ?: 0 } }
 
     val totalItems: Int get() = summaries.sumOf { it.totalItems }
+
+    /** Semnalele grave primite, cel mai recent ultimul. */
+    val severeSignals: List<WarrenAlert.SevereSignal>
+        get() = alerts.filterIsInstance<WarrenAlert.SevereSignal>().sortedBy { it.createdAtMillis }
 }
 
 /** Ce a văzut serverul în drum: plicuri criptate, fără nimic lizibil. */

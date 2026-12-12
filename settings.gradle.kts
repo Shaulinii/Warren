@@ -41,3 +41,6 @@ include(
     ":feature:child",
     ":feature:demo",
 )
+
+// Serverul-releu: rulează pe laptop, mută plicuri criptate între telefoane.
+include(":server:relay")

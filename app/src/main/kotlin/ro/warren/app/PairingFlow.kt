@@ -1,7 +1,11 @@
 package ro.warren.app
 
+import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ro.warren.crypto.WarrenKeys
 import ro.warren.feature.pairing.ChildPairingScreen
 import ro.warren.feature.pairing.PairingPayload
@@ -9,7 +13,12 @@ import ro.warren.feature.pairing.ParentPairingScreen
 import ro.warren.model.Role
 import java.util.UUID
 
-/** Leagă ecranele de asociere prin QR de `SettingsStore` și de cheile din `core:crypto`. */
+/**
+ * Leagă ecranele de asociere prin QR de `SettingsStore`, de cheile din `core:crypto` și de releu.
+ *
+ * Copilul scanează → anunță releul → telefonul părintelui, care întreabă releul la fiecare secundă,
+ * trece singur mai departe. Releul află doar `pairId`, nu și cheile.
+ */
 @Composable
 internal fun PairingFlow(
     role: Role,
@@ -19,11 +28,19 @@ internal fun PairingFlow(
     when (role) {
         Role.PARENT -> {
             val payload = remember { container.parentPairingPayload() }
-            ParentPairingScreen(payload = payload) {
+            val confirm = {
                 container.settings.pairId = payload.pairId
                 container.settings.pendingPairId = null
                 onPaired()
             }
+            LaunchedEffect(payload.pairId) {
+                while (!container.relay.isJoined(payload.pairId)) delay(1_000)
+                confirm()
+            }
+            ParentPairingScreen(
+                payload = payload,
+                onManualConfirm = if (BuildConfig.DEBUG) confirm else null,
+            )
         }
 
         Role.CHILD -> {
@@ -31,11 +48,28 @@ internal fun PairingFlow(
                 onPaired = { payload ->
                     container.settings.pairId = payload.pairId
                     container.settings.peerPublicKey = payload.parentPublicKey
+                    container.announceJoined(payload.pairId)
                     onPaired()
                 },
                 showDemoButton = BuildConfig.DEBUG,
             )
         }
+    }
+}
+
+/** Anunță releul că acest telefon a scanat codul. Încearcă până reușește, chiar dacă releul pornește mai târziu. */
+private fun AppContainer.announceJoined(pairId: String) = appScope.launch {
+    var wait = 1_000L
+    while (true) {
+        val ok = runCatching { relay.announceJoined(pairId) }
+            .onFailure { Log.w("Warren", "Releul nu răspunde încă: ${it.message}") }
+            .isSuccess
+        if (ok) {
+            runCatching { sendReportToParent() }
+            return@launch
+        }
+        delay(wait)
+        wait = (wait * 2).coerceAtMost(30_000)
     }
 }
 

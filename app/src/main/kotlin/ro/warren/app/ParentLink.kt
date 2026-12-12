@@ -1,0 +1,75 @@
+package ro.warren.app
+
+import android.util.Log
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import ro.warren.analysis.SustainedDriftDetector
+import ro.warren.crypto.EciesCipher
+import ro.warren.crypto.WarrenKeys
+import ro.warren.model.EncryptedEnvelope
+import ro.warren.model.ParentMessage
+import ro.warren.model.Role
+import ro.warren.model.WarrenAlert
+import ro.warren.transport.ParentMessageCodec
+import java.time.LocalDate
+
+/**
+ * Pe telefonul copilului: ce pleacă spre părinte, prin releu.
+ *
+ * Doar `ParentMessage` (categorii și cifre), criptat cu cheia publică a părintelui primită prin QR.
+ * Postările rămân în baza de date locală.
+ */
+internal suspend fun AppContainer.sendToParent(message: ParentMessage): Boolean {
+    val pairId = settings.pairId ?: return false
+    val parentKey = settings.peerPublicKey?.let(WarrenKeys::decodePublic) ?: return false
+    val cipher = EciesCipher(parentKey, pairId = pairId)
+    relay.send(EncryptedEnvelope(pairId, cipher.encrypt(ParentMessageCodec.encode(message))))
+    return true
+}
+
+/** Rezultatul unei trimiteri: câte zile și câte postări au intrat în raport. */
+internal data class SentReport(val days: Int, val items: Int)
+
+/**
+ * Rezumatele reale din ultimele [days] zile → detectarea derivei → raportul zilnic și alertele, criptate.
+ * Întoarce null dacă nu avem încă nimic de trimis sau telefonul nu e asociat.
+ */
+internal suspend fun AppContainer.sendReportToParent(days: Long = 14, today: LocalDate = LocalDate.now()): SentReport? {
+    val summaries = repository.dailySummaries(today.minusDays(days - 1), today).filter { it.totalItems > 0 }
+    if (summaries.isEmpty()) return null
+    val detector = driftDetector as? SustainedDriftDetector ?: SustainedDriftDetector()
+    val (_, alerts) = detector.analyze(summaries, System.currentTimeMillis())
+    val sent = sendToParent(ParentMessage.DailyReport(summaries))
+    if (!sent) return null
+    alerts.forEach { sendToParent(ParentMessage.Alert(it)) }
+    return SentReport(days = summaries.size, items = summaries.sumOf { it.totalItems })
+}
+
+/**
+ * Cât timp procesul trăiește (serviciul de accesibilitate îl ține pornit), telefonul copilului
+ * trimite raportul la fiecare [periodMillis], dar doar dacă s-a schimbat ceva de la ultima trimitere.
+ */
+internal fun AppContainer.startChildReports(periodMillis: Long = 60_000) = appScope.launch {
+    var lastItems = -1
+    while (true) {
+        if (settings.role == Role.CHILD && settings.isPaired) {
+            runCatching {
+                val today = LocalDate.now()
+                val items = repository.dailySummaries(today.minusDays(13), today).sumOf { it.totalItems }
+                if (items != lastItems) {
+                    sendReportToParent()?.let { lastItems = it.items; Log.i("Warren", "Raport trimis: ${it.items} postări, ${it.days} zile") }
+                }
+            }.onFailure { Log.w("Warren", "Releul nu răspunde: ${it.message}") }
+        }
+        delay(periodMillis)
+    }
+}
+
+/** Un semnal grav pleacă imediat spre părinte. Dacă releul nu răspunde, mai încercăm de câteva ori. */
+internal fun AppContainer.sendSevereSignal(alert: WarrenAlert.SevereSignal) = appScope.launch {
+    repeat(5) { attempt ->
+        val ok = runCatching { sendToParent(ParentMessage.Alert(alert)) }.getOrDefault(false)
+        if (ok) return@launch
+        delay(2_000L * (attempt + 1))
+    }
+}
