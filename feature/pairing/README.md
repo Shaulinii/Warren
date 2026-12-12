@@ -1,5 +1,41 @@
 # feature:pairing: asocierea prin QR
 
-Părintele afișează un cod QR cu cheia lui publică și identificatorul perechii. Copilul îl scanează.
+Stare: **implementat** (fără confirmare automată; confirmarea automată pe telefonul părintelui vine odată cu serverul-releu).
 
-Stare: **de implementat** (acum e doar un ecran temporar). Ce trebuie făcut, pas cu pas: [TASK.md](TASK.md).
+Părintele generează o pereche de chei P-256 și un `pairId`, le afișează într-un cod QR, iar copilul le scanează cu camera fără a avea nevoie de permisiunea `CAMERA`.
+
+## Formatul codului QR
+
+```text
+warren://pair?v=1&id=<pairId>&pk=<cheia publică a părintelui>
+```
+
+- `v`: versiunea formatului (`1`; orice altă versiune este refuzată).
+- `id`: identificatorul perechii (`pairId`, UUID aleator generat de părinte).
+- `pk`: cheia publică P-256 a părintelui (91 de octeți, codată X.509) în Base64 URL-safe fără `=` la final (122 de caractere). Cheia privată rămâne exclusiv pe telefonul părintelui.
+
+## Fișiere și roluri
+
+- [`PairingPayload.kt`](src/main/kotlin/ro/warren/feature/pairing/PairingPayload.kt): codarea, decodarea și validarea (inclusiv prin `WarrenKeys.decodePublic`) în Kotlin pur.
+- [`QrCode.kt`](src/main/kotlin/ro/warren/feature/pairing/QrCode.kt): `QrCode(text)` desenează codul cu ZXing pe `Canvas`, alb-negru indiferent de tema sistemului.
+- [`ParentPairingScreen.kt`](src/main/kotlin/ro/warren/feature/pairing/ParentPairingScreen.kt): ecranul părintelui cu codul QR și butonul „Copilul a scanat codul”.
+- [`ChildPairingScreen.kt`](src/main/kotlin/ro/warren/feature/pairing/ChildPairingScreen.kt): ecranul copilului cu scanarea prin Google Play Services Code Scanner.
+- [`PairingPayloadTest.kt`](src/test/kotlin/ro/warren/feature/pairing/PairingPayloadTest.kt): teste unitare pentru codare/decodare și cazuri invalide.
+
+## Contractul ecranelor
+
+Ecranele nu accesează `SettingsStore` direct; salvarea și generarea cheilor se fac în `app` (`PairingFlow.kt`):
+
+```kotlin
+@Composable fun ParentPairingScreen(payload: PairingPayload, onDone: () -> Unit)
+@Composable fun ChildPairingScreen(onPaired: (PairingPayload) -> Unit, showDemoButton: Boolean = false)
+```
+
+## Debug și testare
+
+- În build-ul de debug (`BuildConfig.DEBUG`), `ChildPairingScreen` afișează butonul **„Demo: asociază fără cameră”** pentru a nu bloca demo-ul dacă scanarea nu merge.
+- La prima folosire, `play-services-code-scanner` descarcă modulul din Google Play Services și are nevoie de internet.
+- Pentru a testa din nou fluxul de la zero pe telefon:
+  ```bash
+  adb shell pm clear ro.warren
+  ```

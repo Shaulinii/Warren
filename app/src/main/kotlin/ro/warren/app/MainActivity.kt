@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Rol → PIN (o singură dată, la configurare) → ecranul principal.
+ * Rol → PIN (o singură dată, la configurare) → asociere prin QR → ecranul principal.
  * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere.
  */
 @Composable
@@ -63,6 +63,7 @@ private fun WarrenNavigation(container: AppContainer) {
     var role by remember { mutableStateOf(settings.role) }
     var pendingRole by remember { mutableStateOf<Role?>(null) }
     var parentUnlocked by rememberSaveable { mutableStateOf(false) }
+    var paired by remember { mutableStateOf(settings.isPaired) }
 
     val setupRole = pendingRole ?: role?.takeIf { !settings.hasParentPin() }
     when {
@@ -85,8 +86,12 @@ private fun WarrenNavigation(container: AppContainer) {
             check = settings::checkParentPin,
             onUnlocked = { parentUnlocked = true },
         )
+        !paired -> PairingFlow(role!!, container) { paired = true }
         role == Role.PARENT -> ParentHome(container)
-        else -> ChildFlow(container, onReset = { settings.reset(); role = null; parentUnlocked = false })
+        else -> ChildFlow(
+            container,
+            onReset = { settings.reset(); role = null; parentUnlocked = false; paired = false },
+        )
     }
 }
 
@@ -147,7 +152,7 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     )
 }
 
-/** Alegerea rolului, o singură dată, la prima pornire. TODO: asocierea prin QR. */
+/** Alegerea rolului, o singură dată, la prima pornire. */
 @Composable
 private fun RoleSelection(onChosen: (Role) -> Unit) {
     Column(
