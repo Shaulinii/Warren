@@ -47,7 +47,7 @@ collector/service       AccessibilityService → ScreenNode → parser
 collector/common        FieldLocator, ScreenRule, LayoutParser (Gabone)    Kotlin pur
 collector/tiktok        TikTokLayout + TikTokParser        (Gabone)        Kotlin pur
 collector/youtube       YouTubeLayout + YouTubeShortsParser (Gabone)       Kotlin pur
-collector/instagram     planificat                                         Kotlin pur
+collector/instagram     InstagramLayout + InstagramReelsParser (Gabone)    Kotlin pur
 feature/classifier      KeywordClassifier                                  Kotlin pur
 feature/analysis        ContentPipeline, SustainedDriftDetector            Kotlin pur
 feature/transport       InMemoryTransport (RelayTransport planificat)     Kotlin pur
@@ -101,4 +101,4 @@ Scenariul de demo, în ordine:
 5. Un semnal grav deschide ecranul de criză.
 6. Arătăm că serverul vede doar date criptate.
 
-Ce nu e în scenariu (Instagram, extensia de browser, releul real) rămâne planificat până când scenariul merge cap-coadă. **Cu o oră înainte de prezentare nu mai adăugăm funcționalități, doar reparăm.**
+Ce nu e în scenariu (extensia de browser, releul real) rămâne planificat până când scenariul merge cap-coadă. **Cu o oră înainte de prezentare nu mai adăugăm funcționalități, doar reparăm.**

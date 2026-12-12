@@ -8,7 +8,7 @@ Aici e tot ce citește ce vede copilul pe ecran. E împărțit în două părți
 | [`common`](common/) | unealta comună de extragere: locatori, reguli de ecran, curățarea textului, `LayoutParser` | **Gabone** |
 | [`tiktok`](tiktok/) | `TikTokParser`: transformă un ecran TikTok într-o postare | **Gabone** |
 | [`youtube`](youtube/) | `YouTubeShortsParser`: transformă un ecran YouTube Shorts într-o postare | **Gabone** |
-| [`instagram`](instagram/) | `InstagramReelsParser`, planificat | liber |
+| [`instagram`](instagram/) | `InstagramReelsParser`: transformă un ecran Instagram Reels într-o postare | **Gabone** |
 
 ## Cum curg datele
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import ro.warren.analysis.ContentPipeline
 import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.classifier.KeywordClassifier
+import ro.warren.collector.instagram.InstagramReelsParser
 import ro.warren.collector.tiktok.TikTokParser
 import ro.warren.collector.youtube.YouTubeShortsParser
 import ro.warren.crypto.DevOnlyPlaintextCipher
@@ -35,7 +36,7 @@ class AppContainer(context: Context) {
     val parsers: List<PlatformParser> = listOf(
         TikTokParser(),
         YouTubeShortsParser(),
-        // InstagramReelsParser(), // planificat
+        InstagramReelsParser(),
     )
 
     val classifier: Classifier = KeywordClassifier()

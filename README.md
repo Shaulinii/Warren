@@ -84,7 +84,7 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`collector/common`](collector/common/) | unealta comună de extragere pentru parsere | ✅ |
 | [`collector/tiktok`](collector/tiktok/) | parserul TikTok | ✅ |
 | [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | ✅ |
-| [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | planificat |
+| [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | ✅ |
 | [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | de implementat |
 | [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | parțial |
 | [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
