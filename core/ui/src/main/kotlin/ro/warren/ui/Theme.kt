@@ -37,8 +37,20 @@ private val Light = lightColorScheme(
 
 private val Dark = darkColorScheme(
     primary = WarrenColors.GreenLight,
+    onPrimary = Color(0xFF0B3321),
+    background = Color(0xFF131917),
+    surface = Color(0xFF131917),
+    onBackground = Color(0xFFE3E9E5),
+    onSurface = Color(0xFFE3E9E5),
+    surfaceContainer = Color(0xFF1E2622),
+    surfaceVariant = Color(0xFF1E2622),
+    onSurfaceVariant = Color(0xFFAAB6AF),
+    outline = Color(0xFF5E6B64),
     secondaryContainer = Color(0xFF2B4A3B),
+    onSecondaryContainer = Color(0xFFD6EADF),
     error = Color(0xFFF2B8B5),
+    errorContainer = Color(0xFF4A1F1B),
+    onErrorContainer = Color(0xFFFFDAD5),
 )
 
 @Composable

@@ -31,7 +31,9 @@ import ro.warren.feature.parent.ParentReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ro.warren.model.RiskCategory
 import ro.warren.model.Role
+import ro.warren.model.WarrenAlert
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
@@ -50,7 +52,7 @@ class MainActivity : ComponentActivity() {
                                 role = chosen
                             }
                             Role.PARENT -> ParentHome(container)
-                            Role.CHILD -> ChildHome()
+                            Role.CHILD -> ChildHome(container)
                         }
                     }
                 }
@@ -79,7 +81,7 @@ private fun ParentHome(container: AppContainer) {
 }
 
 @Composable
-private fun ChildHome() {
+private fun ChildHome(container: AppContainer) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
     // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
@@ -87,7 +89,13 @@ private fun ChildHome() {
         enabled = CollectorStatus.isEnabled(context)
         onPauseOrDispose { }
     }
-    ChildHomeScreen(collectorEnabled = enabled, onEnableCollector = { CollectorStatus.openSettings(context) })
+    ChildHomeScreen(
+        collectorEnabled = enabled,
+        onEnableCollector = { CollectorStatus.openSettings(context) },
+        onSimulateSevereSignal = if (BuildConfig.DEBUG) {
+            { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
+        } else null,
+    )
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. TODO: PIN-ul părintelui și asocierea prin QR. */

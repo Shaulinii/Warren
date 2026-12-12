@@ -16,6 +16,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Ecranul de criză: task separat, ca „Închide” să-l întoarcă pe copil unde era. -->
+        <activity
+            android:name=".CrisisActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="ro.warren.crisis" />
     </application>
 
 </manifest>
