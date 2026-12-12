@@ -46,6 +46,37 @@ class LocatorsTest {
     }
 
     @Test
+    fun `FollowingTextLocator ia primul text de dupa ancora`() {
+        val page = ScreenNode(
+            children = listOf(
+                ScreenNode(text = "@canal"),
+                ScreenNode(children = listOf(ScreenNode(text = "Titlul"))),
+                ScreenNode(text = "Search \"ceva\""),
+            ),
+        )
+        val locator = FollowingTextLocator(
+            anchor = NodeMatchers.textMatches(Regex("^@")),
+            stopAt = NodeMatchers.textStartsWith("Search"),
+        )
+        assertEquals("Titlul", locator.locate(page))
+    }
+
+    @Test
+    fun `FollowingTextLocator se opreste la stopAt`() {
+        val page = ScreenNode(children = listOf(ScreenNode(text = "@canal"), ScreenNode(text = "Search \"ceva\""), ScreenNode(text = "alt video")))
+        val locator = FollowingTextLocator(
+            anchor = NodeMatchers.textMatches(Regex("^@")),
+            stopAt = NodeMatchers.textStartsWith("Search"),
+        )
+        assertNull(locator.locate(page))
+    }
+
+    @Test
+    fun `FollowingTextLocator fara ancora intoarce null`() {
+        assertNull(FollowingTextLocator(anchor = NodeMatchers.textMatches(Regex("^@"))).locate(screen))
+    }
+
+    @Test
     fun `or trece la varianta de rezerva cand prima nu gaseste nimic`() {
         val locator = IdLocator(":id/missing") or IdLocator(":id/title")
         assertEquals("ana.fit", locator.locate(screen))
