@@ -2,9 +2,11 @@ package ro.warren.app
 
 import ro.warren.analysis.DailySummaries
 import ro.warren.analysis.SustainedDriftDetector
+import ro.warren.demo.DemoHistoryGenerator
 import ro.warren.feature.parent.ParentReport
 import ro.warren.feature.parent.ServerView
 import ro.warren.model.ClassifiedItem
+import ro.warren.model.ContentItem
 import ro.warren.model.ParentMessage
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,12 +23,30 @@ import java.time.ZoneId
 internal suspend fun AppContainer.buildDemoReport(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
+): ParentReport = buildSimulatedReport(demo.generate(endDate = today), zone)
+
+/** Profil exemplu calm pentru ecranul Acasă, ca juriul să vadă cum arată cu mai mulți copii. */
+internal suspend fun AppContainer.buildExampleChildReport(
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): ParentReport {
+    val items = DemoHistoryGenerator(zone, seed = 19).generate(
+        endDate = today,
+        riskSharePerDay = List(14) { 0.02 },
+        itemsPerDay = 25..38,
+    )
+    return buildSimulatedReport(items, zone)
+}
+
+private suspend fun AppContainer.buildSimulatedReport(
+    rawItems: List<ContentItem>,
+    zone: ZoneId,
 ): ParentReport {
     val detector = driftDetector as? SustainedDriftDetector ?: SustainedDriftDetector()
     val channel = secureChannel()
 
     // ── Telefonul copilului ──
-    val items = demo.generate(endDate = today).map { ClassifiedItem(it, keywordClassifier.classify(it)) }
+    val items = rawItems.map { ClassifiedItem(it, keywordClassifier.classify(it)) }
     val summaries = DailySummaries.of(items, zone)
     val (_, alerts) = detector.analyze(summaries, System.currentTimeMillis())
     val outgoing = listOf(ParentMessage.DailyReport(summaries)) + alerts.map { ParentMessage.Alert(it) }

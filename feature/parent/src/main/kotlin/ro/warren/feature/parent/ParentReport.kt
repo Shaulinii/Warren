@@ -38,3 +38,12 @@ data class ServerView(
     /** Unul dintre plicuri, în hexazecimal, exact cum l-a văzut serverul. */
     val sampleHex: String,
 )
+
+/** Un copil conectat (sau profil exemplu pentru demo) afișat pe ecranul Acasă. */
+data class ParentChildProfile(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val report: ParentReport?,
+    val isDemo: Boolean = false,
+)
