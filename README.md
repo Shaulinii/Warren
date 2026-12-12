@@ -69,6 +69,43 @@ Telefonul copilului                        Server                Telefonul pări
 - Datele brute **nu pleacă niciodată** de pe telefonul copilului.
 - Serverul doar transmite mai departe date criptate, **fără să le poată citi**.
 
+## Structura proiectului
+
+Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriul README. Modulele comunică doar prin contractele din `core:model`, iar `app` le leagă între ele.
+
+| Modul | Rol | Stare |
+|---|---|---|
+| [`app`](app/) | leagă modulele, navigația | schelet |
+| [`core/model`](core/model/) | contractele: tipuri de date și interfețe | ✅ |
+| [`core/data`](core/data/) | stocarea locală și setările | ✅ |
+| [`core/crypto`](core/crypto/) | criptarea end-to-end | de implementat |
+| [`core/ui`](core/ui/) | tema și componentele comune | ✅ |
+| [`collector/service`](collector/) | serviciul de accesibilitate | ✅ |
+| [`collector/tiktok`](collector/tiktok/) | parserul TikTok | de implementat |
+| [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | de implementat |
+| [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | planificat |
+| [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | de implementat |
+| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | parțial |
+| [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
+| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | de implementat |
+| [`feature/pairing`](feature/pairing/) | asocierea prin QR | de implementat |
+| [`feature/parent`](feature/parent/) | ecranele părintelui | de implementat |
+| [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | parțial |
+| [`server/relay`](server/relay/) | serverul-releu | planificat |
+| [`browser-extension`](browser-extension/) | extensia de browser | planificat |
+
+### Build
+
+Ai nevoie de Android Studio sau de JDK 17+ și Android SDK 36.
+
+```bash
+./gradlew assembleDebug   # build
+./gradlew test            # testele unitare
+./gradlew installDebug    # instalare pe telefonul conectat
+```
+
+Cum lucrăm pe proiect: [CLAUDE.md](CLAUDE.md).
+
 ## Model de finanțare
 
 Pe scurt: freemium pentru familii, cu școlile și operatorii de telefonie ca principale surse de venit, plus open-source și „sponsorizează o familie” pentru încredere și impact social. Sunt trei surse de venit diferite și niciuna nu se bazează pe vânzarea datelor sau pe frica părinților.

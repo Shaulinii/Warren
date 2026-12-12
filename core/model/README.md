@@ -1,0 +1,15 @@
+# core:model: contractul dintre module
+
+Tipurile de date și interfețele prin care comunică toate modulele. Kotlin pur, fără Android, fără logică grea.
+
+| Fișier | Conține |
+|---|---|
+| `Content.kt` | `ContentItem` (o postare, doar text), `Platform`, `Hashtags` |
+| `Collector.kt` | `ScreenNode`, `PlatformParser`, `ContentSink` |
+| `Classification.kt` | `Topic`, `RiskCategory`, `Severity`, `Classification`, `Classifier` |
+| `Analysis.kt` | `DailySummary`, `Baseline`, `WarrenAlert`, `DriftDetector` |
+| `Storage.kt` | `ContentRepository` |
+| `Transport.kt` | `ParentMessage`, `EncryptedEnvelope`, `E2eCipher`, `AlertTransport` |
+| `Settings.kt` | `Role`, `ChildVisibility` |
+
+**O schimbare aici afectează pe toată lumea.** Se discută înainte cu echipa.
