@@ -45,5 +45,11 @@ internal object ConversationGuide {
         ),
     )
 
-    fun stepsFor(category: RiskCategory): List<String> = common.take(2) + specific[category].orEmpty() + common.drop(2)
+    val openingSteps: List<String> get() = common.take(2)
+
+    val resetSteps: List<String> get() = common.drop(2)
+
+    fun specificSteps(category: RiskCategory): List<String> = specific[category].orEmpty()
+
+    fun stepsFor(category: RiskCategory): List<String> = openingSteps + specificSteps(category) + resetSteps
 }

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildHomeScreen
 import ro.warren.feature.child.ParentSettingsScreen
+import ro.warren.feature.parent.ParentChildProfile
 import ro.warren.feature.parent.ParentHomeScreen
 import androidx.compose.runtime.saveable.rememberSaveable
 import ro.warren.feature.parent.ParentReport
@@ -151,9 +152,18 @@ private fun ParentHome(container: AppContainer) {
     // Raportul real, venit prin releu de la telefonul copilului.
     val live by remember { container.liveParentReports() }.collectAsState(initial = null)
     var report by remember { mutableStateOf<ParentReport?>(null) }
+    var exampleReport by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        exampleReport = withContext(Dispatchers.Default) { container.buildExampleChildReport() }
+    }
+    val connectedSubtitle = if (report != null) "Mod demo · 14 zile" else "Telefon conectat prin QR"
+    val children = listOf(
+        ParentChildProfile("connected", "Copilul conectat", connectedSubtitle, report ?: live, isDemo = false),
+        ParentChildProfile("example", "Mara", "Profil exemplu · demo", exampleReport, isDemo = true),
+    )
     ParentHomeScreen(
-        report = report ?: live,
+        children = children,
         loading = loading,
         onLoadDemo = {
             loading = true
@@ -162,7 +172,7 @@ private fun ParentHome(container: AppContainer) {
                 loading = false
             }
         },
-        onClear = if (report != null) { { report = null } } else null,
+        onClearDemo = if (report != null) { { report = null } } else null,
     )
 }
 
