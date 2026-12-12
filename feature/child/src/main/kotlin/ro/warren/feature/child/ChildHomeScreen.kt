@@ -1,6 +1,8 @@
 package ro.warren.feature.child
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,12 +14,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import ro.warren.model.ChildVisibility
+import ro.warren.model.DailySummary
 
 /**
  * Ecranul copilului. Aplicația e mereu vizibilă: copilul știe că Warren rulează.
  *
- * TODO: raportul propriu (după ChildVisibility), sugestiile de reechilibrare,
- *  setările de vizibilitate.
+ * Copilul își vede propriul feed cât a ales părintele ([ChildVisibility]), prin [ChildStatsCard].
  */
 @Composable
 fun ChildHomeScreen(
@@ -33,9 +36,15 @@ fun ChildHomeScreen(
     reportStatus: String? = null,
     /** Doar pentru prezentare: adaugă 14 zile de istoric simulat și trimite raportul. `null` îl ascunde. */
     onLoadDemoHistory: (() -> Unit)? = null,
+    /** Doar pentru prezentare: scoate istoricul simulat; părintele vede din nou doar datele reale. */
+    onRemoveDemoHistory: (() -> Unit)? = null,
+    /** Rezumatele zilnice de pe acest telefon, pentru raportul propriu al copilului. */
+    stats: List<DailySummary> = emptyList(),
+    /** Cât vede copilul din propriul raport. Alege părintele. */
+    visibility: ChildVisibility = ChildVisibility.MINIMAL,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Warren rulează pe acest telefon", style = MaterialTheme.typography.headlineMedium)
@@ -49,6 +58,7 @@ fun ChildHomeScreen(
         } else {
             Button(onClick = onEnableCollector) { Text("Pornește Warren în setările de accesibilitate") }
         }
+        ChildStatsCard(stats, visibility)
         if (onSendReport != null) {
             OutlinedButton(onClick = onSendReport) { Text("Trimite raportul acum") }
             if (reportStatus != null) {
@@ -57,6 +67,9 @@ fun ChildHomeScreen(
         }
         if (onLoadDemoHistory != null) {
             OutlinedButton(onClick = onLoadDemoHistory) { Text("Demo: adaugă 14 zile de istoric") }
+        }
+        if (onRemoveDemoHistory != null) {
+            OutlinedButton(onClick = onRemoveDemoHistory) { Text("Demo: șterge istoricul demo") }
         }
         if (onSimulateSevereSignal != null) {
             OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }

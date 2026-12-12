@@ -20,4 +20,7 @@ internal interface ContentDao {
 
     @Query("DELETE FROM content")
     suspend fun clear()
+
+    @Query("DELETE FROM content WHERE creator IN (:creators)")
+    suspend fun deleteByCreators(creators: List<String>): Int
 }

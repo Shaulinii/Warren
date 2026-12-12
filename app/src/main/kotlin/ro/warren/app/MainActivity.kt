@@ -1,5 +1,13 @@
 package ro.warren.app
 
+import androidx.compose.runtime.LaunchedEffect
+
+import kotlinx.coroutines.delay
+
+import java.time.LocalDate
+
+import ro.warren.model.DailySummary
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -109,7 +117,15 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
             onUnlocked = { screen = ChildScreen.SETTINGS },
             onCancel = { screen = ChildScreen.HOME },
         )
-        ChildScreen.SETTINGS -> ParentSettingsScreen(onReset = onReset, onBack = { screen = ChildScreen.HOME })
+        ChildScreen.SETTINGS -> {
+            var visibility by remember { mutableStateOf(container.settings.visibility) }
+            ParentSettingsScreen(
+                onReset = onReset,
+                onBack = { screen = ChildScreen.HOME },
+                visibility = visibility,
+                onVisibilityChange = { container.settings.visibility = it; visibility = it },
+            )
+        }
     }
 }
 
@@ -142,6 +158,15 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
     var reportStatus by remember { mutableStateOf<String?>(null) }
+    // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
+    var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val today = LocalDate.now()
+            stats = runCatching { container.repository.dailySummaries(today.minusDays(6), today) }.getOrDefault(stats)
+            delay(3_000)
+        }
+    }
     // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
     LifecycleResumeEffect(Unit) {
         enabled = CollectorStatus.isEnabled(context)
@@ -181,6 +206,23 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
                 }
             }
         } else null,
+        onRemoveDemoHistory = if (BuildConfig.DEBUG) {
+            {
+                reportStatus = "Se șterge istoricul demo…"
+                scope.launch {
+                    reportStatus = runCatching { container.removeDemoHistoryAndSend() }.fold(
+                        onSuccess = { (removed, sent) ->
+                            "Am șters $removed postări demo. " +
+                                (sent?.let { "Părintele vede acum doar datele reale: ${it.items} postări din ${it.days} zile." }
+                                    ?: "Nu mai sunt postări reale de trimis.")
+                        },
+                        onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                    )
+                }
+            }
+        } else null,
+        stats = stats,
+        visibility = container.settings.visibility,
     )
 }
 

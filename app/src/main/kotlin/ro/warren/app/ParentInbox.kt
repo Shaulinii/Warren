@@ -37,7 +37,11 @@ internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
             bytes += envelope.ciphertext.size
             val message = runCatching { ParentMessageCodec.decode(cipher.decrypt(envelope.ciphertext)) }.getOrNull()
             when (message) {
-                is ParentMessage.DailyReport -> summaries = message.summaries
+                is ParentMessage.DailyReport -> {
+                    // Raportul nou e adevărul curent: alertele de derivă vechi cad, cele încă valabile vin imediat după el.
+                    summaries = message.summaries
+                    alerts.removeAll { it !is WarrenAlert.SevereSignal }
+                }
                 is ParentMessage.Alert -> if (message.alert !in alerts) alerts += message.alert
                 null -> return@collect
             }
