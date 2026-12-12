@@ -17,6 +17,11 @@ data class ParserLayout(
     val isFeedPost: ScreenRule,
     /** Partea din ecran care ține de postarea curentă. Câmpurile se caută doar acolo. */
     val postScope: PostScope = PostScope.WHOLE_SCREEN,
+    /**
+     * Postări de sărit, verificate doar în zona postării curente, de exemplu reclamele.
+     * Spre deosebire de [isFeedPost], o reclamă vecină, vizibilă pe jumătate, nu ne face să sărim postarea curentă.
+     */
+    val skipPost: ScreenRule = ScreenRule { false },
     val creator: FieldLocator,
     /** Descrierea sau titlul, cu tot cu hashtag-uri. Parserul le separă. */
     val description: FieldLocator,
@@ -44,6 +49,7 @@ open class LayoutParser(
     private fun read(screen: ScreenNode, seenAtMillis: Long): ContentItem? {
         if (!layout.isFeedPost.matches(screen)) return null
         val post = layout.postScope.select(screen) ?: return null
+        if (layout.skipPost.matches(post)) return null
 
         val creator = layout.cleaner.clean(layout.creator.locate(post))
         val fullDescription = layout.cleaner.clean(layout.description.locate(post))

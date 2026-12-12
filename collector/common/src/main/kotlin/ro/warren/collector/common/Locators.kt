@@ -12,6 +12,17 @@ class IdLocator(private val idSuffix: String) : FieldLocator {
 }
 
 /**
+ * Primul text din interiorul nodului cu ID-ul [idSuffix], inclusiv din nodul însuși.
+ *
+ * Pentru containerele care au ID, dar țin textul într-un copil fără ID. Exemplu Instagram:
+ * `clips_caption_component` nu are text, descrierea e într-un `ViewGroup` din interiorul lui.
+ */
+class TextInsideLocator(private val idSuffix: String) : FieldLocator {
+    override fun locate(screen: ScreenNode): String? =
+        screen.findById(idSuffix)?.walk()?.firstNotNullOfOrNull { it.visibleText }
+}
+
+/**
  * Textul de după un prefix cunoscut, căutat în tot ecranul.
  *
  * Exemplu: TikTok descrie butonul de sunet prin „Sound: original sound - ana”,

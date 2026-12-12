@@ -66,6 +66,31 @@ class LayoutParserTest {
     }
 
     @Test
+    fun `skipPost se verifica doar in zona postarii curente`() {
+        val parser = LayoutParser(
+            platform = Platform.INSTAGRAM,
+            packageNames = setOf("app"),
+            layout = ParserLayout(
+                isFeedPost = ScreenRules.hasId(":id/desc"),
+                postScope = AnchoredScope(
+                    anchors = listOf(NodeMatchers.idEndsWith(":id/desc")),
+                    companion = NodeMatchers.idEndsWith(":id/page"),
+                ),
+                skipPost = ScreenRules.hasText(Regex("^Ad$")),
+                creator = FieldLocator.NONE,
+                description = IdLocator(":id/desc"),
+            ),
+        )
+        val adPage = ScreenNode(viewId = "app:id/page", children = listOf(ScreenNode(text = "Ad")))
+        val postPage = ScreenNode(viewId = "app:id/page", children = listOf(ScreenNode(viewId = "app:id/desc", text = "salut")))
+
+        assertEquals("salut", parser.parse(ScreenNode(children = listOf(adPage, postPage)), 0)?.description)
+
+        val adWithDesc = ScreenNode(viewId = "app:id/page", children = listOf(ScreenNode(viewId = "app:id/desc", text = "cumpără"), ScreenNode(text = "Ad")))
+        assertNull(parser.parse(ScreenNode(children = listOf(adWithDesc)), 0))
+    }
+
+    @Test
     fun `o regula care arunca exceptie nu iese din parser`() {
         val broken = LayoutParser(
             platform = Platform.TIKTOK,

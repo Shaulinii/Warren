@@ -46,6 +46,17 @@ class LocatorsTest {
     }
 
     @Test
+    fun `TextInsideLocator citeste textul din copilul fara ID`() {
+        val page = ScreenNode(
+            children = listOf(
+                ScreenNode(viewId = "app:id/caption", children = listOf(ScreenNode(contentDescription = "descrierea"))),
+            ),
+        )
+        assertEquals("descrierea", TextInsideLocator(":id/caption").locate(page))
+        assertNull(TextInsideLocator(":id/missing").locate(page))
+    }
+
+    @Test
     fun `FollowingTextLocator ia primul text de dupa ancora`() {
         val page = ScreenNode(
             children = listOf(

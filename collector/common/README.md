@@ -12,12 +12,13 @@ Un parser are de rezolvat mereu aceleași trei probleme: **e ecranul un video di
 | `IdLocator` | după ID: `IdLocator(":id/desc")` |
 | `PrefixLocator` | după un prefix cunoscut: `PrefixLocator("Sound: ")` întoarce ce urmează după „Sound: ” |
 | `PatternLocator` | după un tipar, eventual doar într-un anumit nod: `PatternLocator(Regex("^(.+) profile$"), idSuffix = ":id/user_avatar")` |
+| `TextInsideLocator` | primul text din interiorul unui nod cu ID, pentru containerele care țin textul într-un copil fără ID |
 | `FollowingTextLocator` | primul text de după un nod-ancoră, pentru interfețele fără ID-uri. Exemplu: titlul unui Short e primul text de după „@canal”. |
 | `NodeMatcher` / `NodeMatchers` | spune dacă un singur nod are o proprietate: `idEndsWith`, `textStartsWith`, `textMatches`. Piesa de bază pentru regulile de ecran și pentru zone. |
 | `ScreenRule` / `ScreenRules` | recunoaște ecranele: `hasId`, `hasText`, `hasTextStartingWith`, `hasNode`, combinate cu `allOf`, `anyOf`, `not` |
 | `PostScope` / `AnchoredScope` | alege partea din ecran care ține de postarea curentă. În timpul derulării se văd două video-uri deodată, iar fără asta am amesteca câmpurile lor. |
 | `TextCleaner` | scoate „See translation”, „… more”, caracterele invizibile și spațiile în plus |
-| `ParserLayout` | tot ce e specific unei platforme: ce ecrane citim și unde sunt câmpurile |
+| `ParserLayout` | tot ce e specific unei platforme: ce ecrane citim, zona postării curente, ce postări sărim (`skipPost`, verificat doar în zona postării) și unde sunt câmpurile |
 | `LayoutParser` | un `PlatformParser` construit dintr-un `ParserLayout`. Separă descrierea de hashtag-uri și nu aruncă excepții. |
 
 ## Cum arată un parser
