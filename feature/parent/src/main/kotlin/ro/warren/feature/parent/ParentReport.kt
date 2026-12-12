@@ -13,6 +13,8 @@ data class ParentReport(
     val summaries: List<DailySummary>,
     val baseline: Baseline?,
     val alerts: List<WarrenAlert>,
+    /** Ce a trecut prin server ca să ajungă raportul aici, sau null dacă raportul nu a venit prin rețea. */
+    val serverView: ServerView? = null,
 ) {
     val driftAlert: WarrenAlert.Drift? get() = alerts.filterIsInstance<WarrenAlert.Drift>().maxByOrNull { it.currentShare }
 
@@ -23,3 +25,12 @@ data class ParentReport(
 
     val totalItems: Int get() = summaries.sumOf { it.totalItems }
 }
+
+/** Ce a văzut serverul în drum: plicuri criptate, fără nimic lizibil. */
+data class ServerView(
+    val pairId: String,
+    val messages: Int,
+    val bytes: Int,
+    /** Unul dintre plicuri, în hexazecimal, exact cum l-a văzut serverul. */
+    val sampleHex: String,
+)

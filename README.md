@@ -78,7 +78,7 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`app`](app/) | leagă modulele, navigația | schelet |
 | [`core/model`](core/model/) | contractele: tipuri de date și interfețe | ✅ |
 | [`core/data`](core/data/) | stocarea locală și setările | ✅ |
-| [`core/crypto`](core/crypto/) | criptarea end-to-end | de implementat |
+| [`core/crypto`](core/crypto/) | criptarea end-to-end | ✅ |
 | [`core/ui`](core/ui/) | tema și componentele comune | ✅ |
 | [`collector/service`](collector/) | serviciul de accesibilitate | ✅ |
 | [`collector/tiktok`](collector/tiktok/) | parserul TikTok | de implementat |

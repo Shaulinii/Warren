@@ -9,7 +9,6 @@ import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.classifier.KeywordClassifier
 import ro.warren.collector.tiktok.TikTokParser
 import ro.warren.collector.youtube.YouTubeShortsParser
-import ro.warren.crypto.DevOnlyPlaintextCipher
 import ro.warren.data.RoomContentRepository
 import ro.warren.data.SettingsStore
 import ro.warren.demo.DemoHistoryGenerator
@@ -17,7 +16,6 @@ import ro.warren.model.AlertTransport
 import ro.warren.model.Classifier
 import ro.warren.model.ContentRepository
 import ro.warren.model.DriftDetector
-import ro.warren.model.E2eCipher
 import ro.warren.model.PlatformParser
 import ro.warren.transport.InMemoryTransport
 
@@ -39,7 +37,7 @@ class AppContainer(context: Context) {
 
     val classifier: Classifier = KeywordClassifier()
     val driftDetector: DriftDetector = SustainedDriftDetector()
-    val cipher: E2eCipher = DevOnlyPlaintextCipher()
+    // Criptarea (EciesCipher) se creează per pereche, din cheile schimbate prin QR. Vezi SecureChannel.
     val transport: AlertTransport = InMemoryTransport()
     val demo = DemoHistoryGenerator()
 
