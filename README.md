@@ -85,7 +85,7 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | de implementat |
 | [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | planificat |
 | [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | ✅ |
-| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | parțial |
+| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | ✅ |
 | [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
 | [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | de implementat |
 | [`feature/pairing`](feature/pairing/) | asocierea prin QR | de implementat |
