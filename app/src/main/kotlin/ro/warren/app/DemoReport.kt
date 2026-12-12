@@ -35,15 +35,17 @@ internal suspend fun AppContainer.buildExampleChildReport(
         riskSharePerDay = List(14) { 0.02 },
         itemsPerDay = 25..38,
     )
-    return buildSimulatedReport(items, zone)
+    // Canal temporar, separat de perechea reală: altfel mesajul Marei rămâne în memoria
+    // transportului și raportul demo al copilului conectat îl ia în locul alertei lui.
+    return buildSimulatedReport(items, zone, SecureChannel(transport))
 }
 
 private suspend fun AppContainer.buildSimulatedReport(
     rawItems: List<ContentItem>,
     zone: ZoneId,
+    channel: SecureChannel = secureChannel(),
 ): ParentReport {
     val detector = driftDetector as? SustainedDriftDetector ?: SustainedDriftDetector()
-    val channel = secureChannel()
 
     // ── Telefonul copilului ──
     val items = rawItems.map { ClassifiedItem(it, keywordClassifier.classify(it)) }
