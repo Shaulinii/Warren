@@ -2,6 +2,7 @@ package ro.warren.transport
 
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
+import ro.warren.model.Platform
 import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
 import ro.warren.model.WarrenAlert
@@ -16,8 +17,9 @@ import java.time.LocalDate
  * WARREN1
  * DRIFT <categorie> <referință> <acum> <zile> <creat la>
  * SEVERE <categorie> <creat la>
- * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|->
+ * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|-> <PLATFORMĂ=n,...|-> <noaptea> <diversitate|->
  * ```
+ * Ultimele trei câmpuri din `DAY` au apărut mai târziu; mesajele fără ele se citesc în continuare.
  * `decode` întoarce null pentru orice mesaj greșit, nu aruncă excepții.
  */
 object ParentMessageCodec {
@@ -32,7 +34,8 @@ object ParentMessageCodec {
                 is WarrenAlert.SevereSignal -> "SEVERE ${a.category} ${a.createdAtMillis}"
             }
             is ParentMessage.DailyReport -> message.summaries.forEach { day ->
-                lines += "DAY ${day.date} ${day.totalItems} ${counts(day.riskCounts)} ${counts(day.topicCounts)}"
+                lines += "DAY ${day.date} ${day.totalItems} ${counts(day.riskCounts)} ${counts(day.topicCounts)} " +
+                    "${counts(day.platformCounts)} ${day.lateNightItems} ${day.diversity ?: "-"}"
             }
         }
         return lines.joinToString("\n").toByteArray(Charsets.UTF_8)
@@ -55,8 +58,17 @@ object ParentMessageCodec {
             }
             "DAY", null -> ParentMessage.DailyReport(
                 body.map { f ->
-                    require(f.size == 5 && f[0] == "DAY")
-                    DailySummary(LocalDate.parse(f[1]), f[2].toInt(), parse(f[3], RiskCategory::valueOf), parse(f[4], Topic::valueOf))
+                    require((f.size == 5 || f.size == 8) && f[0] == "DAY")
+                    val extended = f.size == 8
+                    DailySummary(
+                        date = LocalDate.parse(f[1]),
+                        totalItems = f[2].toInt(),
+                        riskCounts = parse(f[3], RiskCategory::valueOf),
+                        topicCounts = parse(f[4], Topic::valueOf),
+                        platformCounts = if (extended) parse(f[5], Platform::valueOf) else emptyMap(),
+                        lateNightItems = if (extended) f[6].toInt() else 0,
+                        diversity = if (extended && f[7] != "-") f[7].toDouble() else null,
+                    )
                 },
             )
             else -> error("Tip necunoscut")

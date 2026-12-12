@@ -24,16 +24,20 @@ class KeywordClassifier(
         val tokens = TextNormalizer.tokens(text)
         val normalizedText = tokens.joinToString(" ")
         val hashtags = item.hashtags.map { TextNormalizer.normalize(it).replace(" ", "") }
+        // Emoji-urile dispar la normalizare, așa că le căutăm în textul brut.
+        val compactText = EmojiCode.compact(text + item.hashtags.joinToString(""))
 
         fun Term.matches() = matchesTokens(tokens) || hashtags.any(::matchesHashtag)
 
         val matched = mutableListOf<String>()
 
         val risks = lexicon.risks.filter { rules ->
-            val terms = rules.terms.filter { it.matches() }.map { it.label }
-            val patterns = rules.patterns.mapNotNull { it.find(normalizedText)?.value }
-            matched += terms + patterns
-            terms.isNotEmpty() || patterns.isNotEmpty()
+            val found = rules.terms.filter { it.matches() }.map { it.label } +
+                rules.hashtagTerms.filter { term -> hashtags.any(term::matchesHashtag) }.map { "#" + it.label } +
+                rules.patterns.mapNotNull { it.find(normalizedText)?.value } +
+                rules.emojiCodes.filter { it.matches(compactText) }.map { it.label }
+            matched += found
+            found.isNotEmpty()
         }.map { it.category }.toSet()
 
         val topics = lexicon.topics

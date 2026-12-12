@@ -26,7 +26,7 @@ internal suspend fun AppContainer.buildDemoReport(
     val channel = secureChannel()
 
     // ── Telefonul copilului ──
-    val items = demo.generate(endDate = today).map { ClassifiedItem(it, classifier.classify(it)) }
+    val items = demo.generate(endDate = today).map { ClassifiedItem(it, keywordClassifier.classify(it)) }
     val summaries = DailySummaries.of(items, zone)
     val (_, alerts) = detector.analyze(summaries, System.currentTimeMillis())
     val outgoing = listOf(ParentMessage.DailyReport(summaries)) + alerts.map { ParentMessage.Alert(it) }

@@ -22,7 +22,7 @@ Testat pe Instagram din decembrie 2026, Pixel 7 Pro, telefon în engleză.
 |---|---|
 | e ecran de Reels? | există `:id/clips_viewer_view_pager` și `:id/clips_author_username` |
 | zona Reel-ului curent | stratul `:id/clips_item_overlay_component` care conține autorul |
-| creator | textul din `:id/clips_author_username`, fără sufixul „, Verified” |
+| creator | primul cuvânt din `:id/clips_author_username`: fără „, Verified” și, la colaborări („a and b”), doar autorul principal |
 | descriere + hashtag-uri | primul text din interiorul lui `:id/clips_caption_component` |
 | sunet | lipsește: butonul arată doar „Audio” |
 

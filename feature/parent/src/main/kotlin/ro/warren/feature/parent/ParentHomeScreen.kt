@@ -123,6 +123,7 @@ private fun Report(report: ParentReport) {
     if (alert != null) {
         ConversationGuideCards(alert.category)
     }
+    HabitsCard(ViewingHabits.from(report.summaries))
     TopicsCard(report.summaries)
     WeeklySummaryCard(report.summaries)
     report.serverView?.let { ServerViewCard(it, report) }

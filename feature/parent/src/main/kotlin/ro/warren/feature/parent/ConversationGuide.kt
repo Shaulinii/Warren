@@ -43,6 +43,7 @@ internal object ConversationGuide {
                 RiskCategory.DANGEROUS_CHALLENGES -> "Întreabă ce provocări circulă la școală și ce crede el despre ele."
                 RiskCategory.VIOLENCE -> "Întreabă-l dacă a văzut clipuri dure recent și cum l-au făcut să se simtă."
                 RiskCategory.SUBSTANCES -> "Vorbiți deschis despre ce e real și ce e reclamă în clipurile cu vape, alcool sau droguri."
+                RiskCategory.EXTREMISM -> "Întreabă-l ce înseamnă pentru el simbolurile sau glumele din clipuri. Mulți copii le preiau fără să le știe sensul."
                 RiskCategory.SELF_HARM -> "Întreabă-l calm și direct cum se simte zilele astea — îi arăți că poate vorbi cu tine despre orice."
             },
         )
@@ -59,16 +60,20 @@ internal object ConversationGuide {
                 RiskCategory.DANGEROUS_CHALLENGES -> "Nu da ordine fără explicații — tinerii reacționează mai bine când înțeleg riscul concret."
                 RiskCategory.VIOLENCE -> "Nu îi spune că „exagerează” dacă pare speriat sau afectat."
                 RiskCategory.SUBSTANCES -> "Nu ține o predică; întrebările calme lasă ușa deschisă."
+                RiskCategory.EXTREMISM -> "Nu-l ridiculiza și nu-l acuza: grupurile extremiste caută tocmai copii care se simt neînțeleși acasă."
                 RiskCategory.SELF_HARM -> "Nu minimaliza ce simte („trece”, „alții o duc mai rău”) și nu promite secrete dacă e în pericol."
             },
         )
     }
 
     private fun helpPoints(category: RiskCategory): List<String> = buildList {
-        if (category == RiskCategory.BODY_IMAGE) {
-            add("Dacă sare peste mese, se cântărește des sau se izolează, cere sfatul medicului de familie sau al unui psiholog.")
-        } else {
-            add("Dacă observi retragere, somn prost sau schimbări bruște de dispoziție, vorbește cu consilierul școlar sau un psiholog.")
+        when (category) {
+            RiskCategory.BODY_IMAGE ->
+                add("Dacă sare peste mese, se cântărește des sau se izolează, cere sfatul medicului de familie sau al unui psiholog.")
+            RiskCategory.EXTREMISM ->
+                add("Dacă vezi amenințări concrete sau recrutare, poți semnala la Poliția Română sau la Salvați Copiii (oradenet.ro).")
+            else ->
+                add("Dacă observi retragere, somn prost sau schimbări bruște de dispoziție, vorbește cu consilierul școlar sau un psiholog.")
         }
         add("Telefonul Copilului: 116 111 (gratuit, confidențial, în fiecare zi).")
         add("În caz de pericol imediat: sună la 112.")

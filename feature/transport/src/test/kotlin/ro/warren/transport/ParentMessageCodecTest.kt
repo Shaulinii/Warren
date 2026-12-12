@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
+import ro.warren.model.Platform
 import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
 import ro.warren.model.WarrenAlert
@@ -28,6 +29,28 @@ class ParentMessageCodecTest {
             ),
         ),
     )
+
+    @Test fun `raport zilnic cu platforme si noapte`() = roundTrip(
+        ParentMessage.DailyReport(
+            listOf(
+                DailySummary(
+                    LocalDate.of(2026, 12, 12), 40, mapOf(RiskCategory.BODY_IMAGE to 13), mapOf(Topic.FITNESS to 20),
+                    platformCounts = mapOf(Platform.TIKTOK to 30, Platform.INSTAGRAM to 10),
+                    lateNightItems = 9,
+                    diversity = 0.6371,
+                ),
+                DailySummary(LocalDate.of(2026, 12, 13), 3, emptyMap(), emptyMap(), mapOf(Platform.YOUTUBE to 3), 0, diversity = null),
+            ),
+        ),
+    )
+
+    @Test fun `raportul in formatul vechi se citeste in continuare`() {
+        val decoded = ParentMessageCodec.decode("WARREN1\nDAY 2026-12-12 40 BODY_IMAGE=13 HUMOR=7".toByteArray())
+        assertEquals(
+            ParentMessage.DailyReport(listOf(DailySummary(LocalDate.of(2026, 12, 12), 40, mapOf(RiskCategory.BODY_IMAGE to 13), mapOf(Topic.HUMOR to 7)))),
+            decoded,
+        )
+    }
 
     @Test fun `raport gol`() = roundTrip(ParentMessage.DailyReport(emptyList()))
 

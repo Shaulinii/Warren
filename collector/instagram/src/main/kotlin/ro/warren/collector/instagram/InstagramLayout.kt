@@ -38,8 +38,9 @@ internal object InstagramLayout {
         postScope = AnchoredScope(anchors = listOf(idEndsWith(AUTHOR_ID)), companion = idEndsWith(OVERLAY_ID)),
         // Doar în stratul Reel-ului curent: o reclamă vecină nu ne face să sărim Reel-ul.
         skipPost = ad,
-        // „capitalbuzz, Verified” → „capitalbuzz”.
-        creator = PatternLocator(Regex("^(.+?)(, (Verified|Verificat))?$"), idSuffix = AUTHOR_ID),
+        // Numele de utilizator Instagram nu au spații. Primul cuvânt scapă și de „, Verified”
+        // și de colaborări („jmarcoz and adorabullfamily”, „moodyteenpost and 2 others”).
+        creator = PatternLocator(Regex("^([^\\s,]+)"), idSuffix = AUTHOR_ID),
         description = TextInsideLocator(CAPTION_ID),
         // Butonul de sunet arată doar „Audio”, fără numele melodiei.
         cleaner = TextCleaner.DEFAULT.plus(

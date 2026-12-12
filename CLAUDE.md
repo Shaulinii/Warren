@@ -48,7 +48,8 @@ collector/common        FieldLocator, ScreenRule, LayoutParser (Gabone)    Kotli
 collector/tiktok        TikTokLayout + TikTokParser        (Gabone)        Kotlin pur
 collector/youtube       YouTubeLayout + YouTubeShortsParser (Gabone)       Kotlin pur
 collector/instagram     InstagramLayout + InstagramReelsParser (Gabone)    Kotlin pur
-feature/classifier      KeywordClassifier                                  Kotlin pur
+feature/classifier      KeywordClassifier, AiAssistedClassifier            Kotlin pur
+feature/ai              modelul AI de pe telefon (MediaPipe, opțional)
 feature/analysis        ContentPipeline, SustainedDriftDetector            Kotlin pur
 feature/transport       InMemoryTransport, RelayTransport                  Kotlin pur
 feature/demo            DemoHistoryGenerator                               Kotlin pur

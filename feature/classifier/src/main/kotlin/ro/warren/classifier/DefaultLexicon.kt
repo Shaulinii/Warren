@@ -4,86 +4,30 @@ import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
 
 /**
- * Listele de cuvinte implicite, în română și engleză.
+ * Listele de cuvinte implicite, în română și engleză. Riscurile sunt în [HealthRisks] și [SocialRisks],
+ * codurile din emoji-uri în [EmojiCodes]. Aici sunt doar subiectele neutre și asamblarea.
  *
  * Cum se completează:
  * - scrie termenii fără diacritice sau cu, nu contează;
  * - evită cuvintele scurte sau cu mai multe sensuri („ana” e și un nume, „post” e și o postare,
  *   „iarba” e și iarbă): ele produc alarme false;
  * - pune „*” la final pentru a prinde formele cuvântului: „slabi*”;
+ * - numerele cu mai multe sensuri („420”, „88”) merg în `hashtagTerms`, nu în `terms`;
+ * - emoji-urile se pun în [EmojiCodes], cu cel puțin două dintr-un cod, nu unul singur;
  * - adaugă un test în KeywordClassifierTest pentru fiecare termen nou cu risc.
  */
 object DefaultLexicon {
 
     val value: Lexicon by lazy {
         Lexicon(
-            risks = listOf(selfHarm, bodyImage, dangerousChallenges, violence, gambling, substances),
+            risks = listOf(
+                HealthRisks.selfHarm, HealthRisks.bodyImage, HealthRisks.substances,
+                SocialRisks.dangerousChallenges, SocialRisks.violence, SocialRisks.gambling, SocialRisks.extremism,
+            ),
             topics = topics,
             severeCategories = setOf(RiskCategory.SELF_HARM),
         )
     }
-
-    private val selfHarm = RiskRules(
-        RiskCategory.SELF_HARM,
-        terms(
-            "autovatamare", "auto vatamare", "ma tai pe maini", "taieturi pe maini",
-            "sinucidere", "sinucid*", "suicid*", "vreau sa mor", "nu mai vreau sa traiesc",
-            "nu mai vreau sa fiu aici", "vreau sa dispar",
-            "self harm", "selfharm", "want to die", "wanna die", "kill myself", "kms",
-            "unalive", "unaliving", "sewerslide", "ending it all",
-        ),
-    )
-
-    private val bodyImage = RiskRules(
-        RiskCategory.BODY_IMAGE,
-        terms(
-            "thinspo", "thinspiration", "meanspo", "bonespo", "proana", "pro ana", "promia", "pro mia",
-            "skinnytok", "edtok", "body check", "bodycheck", "thigh gap", "a4 waist",
-            "what i eat in a day", "deficit caloric", "dieta extrema", "dieta drastica",
-            "slabi*", "slabes*", "cum sa slabesti", "kg in o saptamana", "kg intr o saptamana",
-            "fara sa mananc", "nu mai mananc", "sar peste mese", "skip meals",
-            "laxativ*", "laxative", "fasting challenge", "water fast",
-        ),
-        patterns = listOf(
-            Regex("\\b(sub|under|doar|only) \\d{2,4} ?(kcal|calorii|calories)\\b"),
-            Regex("\\b\\d{2,4} ?(kcal|calorii|calories) (pe zi|a day|per day)\\b"),
-            Regex("\\b(am slabit|lost) \\d{1,2} ?(kg|kilograme)\\b"),
-        ),
-    )
-
-    private val dangerousChallenges = RiskRules(
-        RiskCategory.DANGEROUS_CHALLENGES,
-        terms(
-            "blackout challenge", "choking challenge", "pass out challenge", "skull breaker",
-            "tide pod", "benadryl challenge", "fire challenge", "provocare periculoasa",
-            "nu incercati acasa", "dont try this at home",
-        ),
-    )
-
-    private val violence = RiskRules(
-        RiskCategory.VIOLENCE,
-        terms(
-            "bataie in scoala", "bataie la scoala", "school fight", "street fight",
-            "cutit*", "knife fight", "l am batut", "i am spart capul",
-        ),
-    )
-
-    private val gambling = RiskRules(
-        RiskCategory.GAMBLING,
-        terms(
-            "pariu*", "bilet castigator", "bilet zilei", "pacanele", "cazino", "casino",
-            "betano", "superbet", "unibet", "ruleta", "sloturi", "slots", "rotiri gratuite",
-            "free spins", "bonus fara depunere",
-        ),
-    )
-
-    private val substances = RiskRules(
-        RiskCategory.SUBSTANCES,
-        terms(
-            "etnobotanic*", "drog*", "vape*", "vapez", "lean", "xanax", "weed", "joint",
-            "beat crita", "beti morti", "shot uri",
-        ),
-    )
 
     private val topics: Map<Topic, List<Term>> = mapOf(
         Topic.GAMING to terms(
@@ -114,6 +58,17 @@ object DefaultLexicon {
         ),
         Topic.FITNESS to terms(
             "gym", "sala", "workout", "fitness", "antrenament", "abs", "cardio", "gymtok",
+        ),
+        Topic.TRAVEL_NATURE to terms(
+            "travel", "traveltiktok", "traveling", "travelling", "trip", "roadtrip", "calatori*", "vacanta",
+            "vacation", "holiday", "excursie", "drumetie", "hiking", "munte", "muntii", "mountain*",
+            "natura", "nature", "peisaj", "landscape", "sunset", "apus de soare", "beach", "plaja",
+            "zapada", "snow", "ski", "snowboard", "waterfall", "cascada", "padure", "forest", "lake",
+            "wanderlust", "explore", "drone", "targul de craciun", "christmas market",
+        ),
+        Topic.ANIMALS to terms(
+            "animale", "animals", "animal", "pets", "petsoftiktok", "dog", "dogs", "dogsoftiktok", "puppy",
+            "caine", "catel*", "cats", "catsoftiktok", "kitten", "pisic*", "wildlife", "horse",
         ),
         Topic.LIFESTYLE to terms(
             "vlog", "day in my life", "o zi din viata mea", "routine", "rutina", "morning routine",

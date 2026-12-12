@@ -4,6 +4,10 @@
 
 Primește postările de la serviciul de colectare, le clasifică, le salvează (fără duplicate) și reacționează imediat la semnalele grave.
 
+## Rezumatele zilnice
+
+`DailySummaries` grupează postările pe zile și le trece prin `FeedStats` din `core:model`. Pe lângă categorii, fiecare zi are acum platformele, câte postări au fost văzute după ora 22 și varietatea feed-ului (0 = un singur subiect, 1 = de toate). Varietatea folosește subiectul principal al postării: categoria de risc dacă există, altfel subiectele obișnuite.
+
 ## `SustainedDriftDetector`: funcțional
 
 Implementează `DriftDetector`. Alertează doar la o schimbare **susținută** a feed-ului, nu la un video sau o zi izolată.

@@ -10,6 +10,7 @@ import ro.warren.demo.DemoHistoryGenerator
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.ContentItem
 import ro.warren.model.DailySummary
+import ro.warren.model.Platform
 import ro.warren.model.RiskCategory
 import ro.warren.model.Severity
 import java.time.Instant
@@ -78,5 +79,18 @@ class DemoScenarioTest {
         assertTrue(alert.baselineShare < 0.05)
         assertTrue(alert.currentShare > 0.25)
         assertEquals(7, alert.sustainedDays)
+    }
+
+    @Test
+    fun `odata cu deriva, feed-ul se ingusteaza si copilul sta mai tarziu`() {
+        val days = summaries(today)
+        val start = days.take(5)
+        val end = days.takeLast(3)
+        days.forEach { println("${it.date} risc=${it.riskShare(RiskCategory.BODY_IMAGE)} noapte=${it.lateNightShare} diversitate=${it.diversity} ${it.platformCounts}") }
+
+        assertTrue(start.all { it.lateNightShare < 0.1 })
+        assertTrue(end.all { it.lateNightShare > 0.2 })
+        assertTrue(start.map { it.diversity!! }.average() - end.map { it.diversity!! }.average() > 0.08)
+        assertEquals(setOf(Platform.TIKTOK, Platform.YOUTUBE, Platform.INSTAGRAM), days.flatMap { it.platformCounts.keys }.toSet())
     }
 }

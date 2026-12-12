@@ -12,6 +12,7 @@ internal val RiskCategory.childLabel: String
         RiskCategory.VIOLENCE -> "Violență"
         RiskCategory.GAMBLING -> "Pariuri"
         RiskCategory.SUBSTANCES -> "Alcool și droguri"
+        RiskCategory.EXTREMISM -> "Ură și extremism"
     }
 
 internal val Topic.childLabel: String
@@ -24,6 +25,8 @@ internal val Topic.childLabel: String
         Topic.FASHION_BEAUTY -> "Modă și machiaj"
         Topic.FOOD -> "Mâncare"
         Topic.FITNESS -> "Fitness"
+        Topic.TRAVEL_NATURE -> "Călătorii și natură"
+        Topic.ANIMALS -> "Animale"
         Topic.LIFESTYLE -> "Viața de zi cu zi"
         Topic.OTHER -> "Altele"
     }
@@ -39,4 +42,6 @@ internal fun RiskCategory.suggestion(): String = when (this) {
     RiskCategory.VIOLENCE -> "Ai văzut multe clipuri violente. Ia o pauză și caută altceva care îți place."
     RiskCategory.GAMBLING -> "Ai văzut multe reclame la pariuri. Sunt făcute ca să pară că se câștigă ușor."
     RiskCategory.SUBSTANCES -> "Ai văzut multe clipuri despre alcool și droguri. Nu arată și partea urâtă."
+    RiskCategory.EXTREMISM ->
+        "Ai văzut multe clipuri cu simboluri sau mesaje de ură. Unele glume ascund grupuri care caută tineri. Întreabă pe cineva de încredere ce înseamnă."
 }

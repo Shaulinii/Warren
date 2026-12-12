@@ -2,6 +2,7 @@ package ro.warren.feature.parent
 
 import ro.warren.model.DailySummary
 import ro.warren.model.Topic
+import ro.warren.ui.label
 
 internal data class WeeklySummary(
     val headline: String,
@@ -76,6 +77,8 @@ internal object WeeklySummaryBuilder {
         Topic.MUSIC -> "Puneți un playlist cu piesele lui preferate în mașină sau mergeți la un concert / eveniment local."
         Topic.FOOD -> "Gătiți împreună o rețetă nouă pe care a văzut-o recent — pizza de casă sau un desert simplu."
         Topic.FITNESS -> "Faceți împreună o drumeție ușoară sau o plimbare lungă în parc, fără telefoane."
+        Topic.TRAVEL_NATURE -> "Planificați o ieșire scurtă în natură sau o drumeție de o zi în weekend."
+        Topic.ANIMALS -> "Faceți o plimbare la un parc cu animale, adăpost sau o tură cu un animal de companie."
         Topic.EDUCATION -> "Mergeți la un muzeu, o expoziție interactivă sau urmăriți împreună un documentar scurt."
         Topic.FASHION_BEAUTY -> "Mergeți împreună la o plimbare prin oraș și lasă-l să aleagă o piesă sau un accesoriu pentru stilul lui."
         Topic.HUMOR -> "Uitați-vă împreună la o comedie sau la un spectacol de stand-up potrivit vârstei lui."

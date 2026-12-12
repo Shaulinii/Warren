@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ro.warren.model.DailySummary
+import ro.warren.ui.label
 
 /**
  * Rezumatul săptămânal de duminică seara: tendințele principale ale săptămânii

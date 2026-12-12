@@ -107,6 +107,7 @@ class ParentNotifier(
             RiskCategory.VIOLENCE -> "violență"
             RiskCategory.GAMBLING -> "jocuri de noroc și pariuri"
             RiskCategory.SUBSTANCES -> "alcool și droguri"
+            RiskCategory.EXTREMISM -> "extremism și discurs de ură"
         }
 
     private companion object {

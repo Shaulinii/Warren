@@ -88,6 +88,13 @@ class InstagramReelsParserTest {
     }
 
     @Test
+    fun `la colaborari pastram autorul principal`() {
+        // Real (WarrenTree, 15:1x): Reels făcute de mai mulți creatori.
+        assertEquals("jmarcoz", parser.parse(reelsScreen(overlay("jmarcoz and adorabullfamily", "Paws up")), 0)!!.creator)
+        assertEquals("moodyteenpost", parser.parse(reelsScreen(overlay("moodyteenpost and 2 others", "BRO")), 0)!!.creator)
+    }
+
+    @Test
     fun `hashtag-urile din descriere sunt extrase`() {
         val screen = reelsScreen(overlay("ana.fit", "Ziua 3 de post #slabire #fyp"))
 

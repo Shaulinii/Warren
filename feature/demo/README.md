@@ -5,6 +5,7 @@
 - Postările **nu au etichete**. Trec prin clasificatorul real, la fel ca cele citite de pe ecran, deci demo-ul arată cum funcționează aplicația cu adevărat.
 - Același seed dă mereu același istoric, ca demo-ul să fie la fel la fiecare rulare.
 - Fiecare zi are 35–45 de postări, între orele 15 și 22, fără duplicate.
+- Postările sunt împărțite pe TikTok (~60%), YouTube Shorts și Instagram Reels. Cu cât deriva crește, cu atât mai multe postări sunt mutate seara târziu (22–24). Asta nu schimbă ziua alertei.
 - Curba implicită (`DEFAULT_DRIFT_CURVE`), cu procentul de conținut de risc pe zi:
 
 ```

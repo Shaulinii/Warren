@@ -24,6 +24,11 @@ class SettingsStore(context: Context) {
             ?: ChildVisibility.MINIMAL
         set(value) = prefs.edit().putString(KEY_VISIBILITY, value.name).apply()
 
+    /** Analiza AI pe telefonul copilului. Pornită doar de părinte, din setările cu PIN. */
+    var aiEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AI_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_AI_ENABLED, value).apply()
+
     /** Identificatorul perechii confirmate; prezența lui marchează telefonul ca asociat. */
     var pairId: String?
         get() = prefs.getString(KEY_PAIR_ID, null)
@@ -178,6 +183,7 @@ class SettingsStore(context: Context) {
         const val KEY_ROLE = "role"
         const val KEY_AGE = "child_age"
         const val KEY_VISIBILITY = "visibility"
+        const val KEY_AI_ENABLED = "ai_enabled"
         const val KEY_PIN = "parent_pin_hash"
         const val KEY_PAIR_ID = "pair_id"
         const val KEY_PENDING_PAIR_ID = "pending_pair_id"

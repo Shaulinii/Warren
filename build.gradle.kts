@@ -17,7 +17,8 @@ subprojects {
     val configureAndroid: (BaseExtension) -> Unit = { android ->
         android.compileSdkVersion(36)
         android.defaultConfig {
-            minSdk = 26
+            // 28: cerut de MediaPipe (feature:ai). Telefoanele de demo au Android 13+.
+            minSdk = 28
             targetSdk = 36
             testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }

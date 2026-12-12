@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.DailySummary
 import ro.warren.model.Topic
+import ro.warren.ui.label
 
 @Composable
 internal fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -44,17 +45,6 @@ internal fun TopicsCard(summaries: List<DailySummary>, days: Int = 3) {
     if (top.isEmpty()) return
     SectionCard("Ce a mai urmărit, în ultimele $days zile") {
         val max = top.first().second
-        top.forEach { (topic, share) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(topic.label, Modifier.width(130.dp), style = MaterialTheme.typography.bodyMedium)
-                Box(Modifier.weight(1f)) {
-                    Box(
-                        Modifier.fillMaxWidth((share / max).toFloat()).height(10.dp)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), RoundedCornerShape(5.dp)),
-                    )
-                }
-                Text(percent(share), style = MaterialTheme.typography.labelMedium)
-            }
-        }
+        top.forEach { (topic, share) -> ShareBar(topic.label, share, max) }
     }
 }

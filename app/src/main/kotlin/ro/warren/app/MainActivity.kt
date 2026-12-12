@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ro.warren.model.RiskCategory
+import ro.warren.ai.AiState
 import ro.warren.model.Role
 import ro.warren.model.WarrenAlert
 import ro.warren.ui.WarrenTheme
@@ -71,8 +73,12 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Rol → PIN (o singură dată, la configurare) → asociere prin QR → ecranul principal.
- * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere.
+ * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere: și după repornire,
+ * și când aplicația revine din fundal după mai mult de [RELOCK_AFTER_MILLIS].
  */
+/** Cât poate sta aplicația părintelui în fundal fără să ceară din nou PIN-ul. */
+private const val RELOCK_AFTER_MILLIS = 30_000L
+
 @Composable
 private fun WarrenNavigation(container: AppContainer) {
     val settings = container.settings
@@ -80,6 +86,13 @@ private fun WarrenNavigation(container: AppContainer) {
     var pendingRole by remember { mutableStateOf<Role?>(null) }
     var parentUnlocked by rememberSaveable { mutableStateOf(false) }
     var paired by remember { mutableStateOf(settings.isPaired) }
+    var leftAt by rememberSaveable { mutableStateOf(0L) }
+
+    LifecycleResumeEffect(Unit) {
+        if (leftAt > 0 && System.currentTimeMillis() - leftAt > RELOCK_AFTER_MILLIS) parentUnlocked = false
+        leftAt = 0L
+        onPauseOrDispose { leftAt = System.currentTimeMillis() }
+    }
 
     val setupRole = pendingRole ?: role?.takeIf { !settings.hasParentPin() }
     when {
@@ -106,7 +119,7 @@ private fun WarrenNavigation(container: AppContainer) {
         role == Role.PARENT -> ParentHome(container, onAllChildrenRemoved = { paired = false })
         else -> ChildFlow(
             container,
-            onReset = { settings.reset(); role = null; parentUnlocked = false; paired = false },
+            onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
         )
     }
 }
@@ -125,12 +138,16 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
             onCancel = { screen = ChildScreen.HOME },
         )
         ChildScreen.SETTINGS -> {
+            val context = LocalContext.current
             var visibility by remember { mutableStateOf(container.settings.visibility) }
             ParentSettingsScreen(
+                collectorEnabled = rememberCollectorEnabled(),
+                onEnableCollector = { CollectorStatus.openSettings(context) },
                 onReset = onReset,
                 onBack = { screen = ChildScreen.HOME },
                 visibility = visibility,
                 onVisibilityChange = { container.settings.visibility = it; visibility = it },
+                aiSetting = { AiSetting(container) },
             )
         }
     }
@@ -261,7 +278,10 @@ private fun ParentHome(
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    val enabled = rememberCollectorEnabled()
+    val recentPosts = remember { container.repository.recent(5) }
+    val recent by recentPosts.collectAsState(initial = emptyList())
+    val aiState by container.ai.state.collectAsState()
     var reportStatus by remember { mutableStateOf<String?>(null) }
     // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
     var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
@@ -271,11 +291,6 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             stats = runCatching { container.repository.dailySummaries(today.minusDays(6), today) }.getOrDefault(stats)
             delay(3_000)
         }
-    }
-    // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
-    LifecycleResumeEffect(Unit) {
-        enabled = CollectorStatus.isEnabled(context)
-        onPauseOrDispose { }
     }
     ChildHomeScreen(
         collectorEnabled = enabled,
@@ -328,7 +343,25 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
         } else null,
         stats = stats,
         visibility = container.settings.visibility,
+        recentPosts = if (BuildConfig.DEBUG) recent else null,
+        aiEnabled = aiState == AiState.Ready,
     )
+}
+
+/**
+ * Colectarea merge doar dacă Warren e bifat în setările de accesibilitate ȘI serviciul rulează.
+ * Setarea se verifică din nou la întoarcerea din setări; starea serviciului vine live.
+ */
+@Composable
+private fun rememberCollectorEnabled(): Boolean {
+    val context = LocalContext.current
+    var listed by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    LifecycleResumeEffect(Unit) {
+        listed = CollectorStatus.isEnabled(context)
+        onPauseOrDispose { }
+    }
+    val running by CollectorStatus.running.collectAsState()
+    return listed && running
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. */

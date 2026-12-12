@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ro.warren.model.Topic
+import ro.warren.ui.label
 
 /**
  * Pune unul lângă altul ce știe părintele (categorii și procente decriptate)

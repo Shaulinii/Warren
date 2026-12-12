@@ -8,10 +8,20 @@ data class DailySummary(
     val totalItems: Int,
     val riskCounts: Map<RiskCategory, Int>,
     val topicCounts: Map<Topic, Int>,
+    /** Câte postări au venit din fiecare platformă. */
+    val platformCounts: Map<Platform, Int> = emptyMap(),
+    /** Câte postări au fost văzute noaptea târziu, vezi [FeedStats.isLateNight]. */
+    val lateNightItems: Int = 0,
+    /** Cât de variat a fost feed-ul, între 0 și 1, sau null dacă nu știm. Vezi [FeedStats.diversity]. */
+    val diversity: Double? = null,
 ) {
     /** Ce parte din feed-ul zilei a ținut de [category], între 0 și 1. */
     fun riskShare(category: RiskCategory): Double =
         if (totalItems == 0) 0.0 else (riskCounts[category] ?: 0).toDouble() / totalItems
+
+    /** Ce parte din postările zilei au fost văzute noaptea târziu, între 0 și 1. */
+    val lateNightShare: Double
+        get() = if (totalItems == 0) 0.0 else lateNightItems.toDouble() / totalItems
 }
 
 /** Tiparul normal al copilului, construit din primele zile de utilizare. */
