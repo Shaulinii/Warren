@@ -16,7 +16,7 @@ Regula de aur: orice task se judecă după întrebarea *„ajută demo-ul să me
 
 Tu ții firul: ce intră în `main`, cum curge demo-ul, cine vorbește când.
 
-- [ ] 🔴 **Merge PR #14 în `main`.** Aduce datele reale, trimiterea la 5 postări și statisticile copilului. `main` trebuie să fie mereu bun de prezentat.
+- [x] 🔴 **Merge PR #14 în `main`.** Aduce datele reale, trimiterea la 5 postări și statisticile copilului. `main` trebuie să fie mereu bun de prezentat.
 - [ ] 🔴 **Hotărăște cum ajung telefoanele la releu pe scenă.**
   - Varianta 1, cablu USB + `adb reverse`: merge acum, dar telefoanele stau legate de laptop.
   - Varianta 2, releul pe IP-ul laptopului în Wi-Fi: telefoanele sunt libere, dar depinde de rețeaua sălii. Trebuie testată acolo.
@@ -47,11 +47,13 @@ Tu faci ca Warren să „vadă” corect. Dacă parserul ratează, tot restul ar
   - Etichete ca `#whatieatinaday`, `#wieiad`, `#caloriedeficit` și `#skinnytok` ar trebui să intre la `BODY_IMAGE`.
   - Acum unele trec ca „Altele”: la test, 80% din feed a ieșit „Altele”.
   - Faci câteva teste unitare cu descrieri reale.
+  - *Parțial (PR #16):* `#whatieatinaday` și `#skinnytok` intră deja la `BODY_IMAGE`; `#wieiad` și `#caloriedeficit` încă nu.
 - [ ] 🟡 **Mai puțin „Altele”.**
   - Cuvinte-cheie pentru temele care apar des: mâncare, gătit, mașini, bricolaj, animale.
   - Un feed cu 80% „Altele” arată prost în grafic.
-- [ ] 🟡 **Instagram Reels și YouTube Shorts.** Măcar un test real pe telefon pentru fiecare, ca să putem spune „merge pe 3 platforme” fără să mințim.
+- [x] 🟡 **Instagram Reels și YouTube Shorts.** Măcar un test real pe telefon pentru fiecare, ca să putem spune „merge pe 3 platforme” fără să mințim. *Verificate pe Pixel 7 Pro (PR #10).*
 - [ ] 🟢 **Clasificator mai deștept**: scoruri în loc de potrivire exactă, sinonime în română și engleză, slang („unalive”, „ana”, „mia”).
+  - *Parțial (PR #16):* slang-ul, sinonimele RO/EN, codurile emoji și categoria `EXTREMISM` sunt gata. Scorurile nu.
 
 ---
 
