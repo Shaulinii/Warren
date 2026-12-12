@@ -1,0 +1,54 @@
+package ro.warren.transport
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import ro.warren.model.DailySummary
+import ro.warren.model.ParentMessage
+import ro.warren.model.RiskCategory
+import ro.warren.model.Topic
+import ro.warren.model.WarrenAlert
+import java.time.LocalDate
+
+class ParentMessageCodecTest {
+    private fun roundTrip(message: ParentMessage) =
+        assertEquals(message, ParentMessageCodec.decode(ParentMessageCodec.encode(message)))
+
+    @Test fun `alerta de deriva`() =
+        roundTrip(ParentMessage.Alert(WarrenAlert.Drift(RiskCategory.BODY_IMAGE, 0.031, 0.3245, 7, 1_765_000_000_000)))
+
+    @Test fun `semnal grav`() =
+        roundTrip(ParentMessage.Alert(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, 42)))
+
+    @Test fun `raport zilnic`() = roundTrip(
+        ParentMessage.DailyReport(
+            listOf(
+                DailySummary(LocalDate.of(2026, 12, 11), 40, mapOf(RiskCategory.BODY_IMAGE to 13), mapOf(Topic.HUMOR to 7, Topic.MUSIC to 5)),
+                DailySummary(LocalDate.of(2026, 12, 12), 0, emptyMap(), emptyMap()),
+            ),
+        ),
+    )
+
+    @Test fun `raport gol`() = roundTrip(ParentMessage.DailyReport(emptyList()))
+
+    @Test fun `nu contine nimic in afara de categorii si cifre`() {
+        val text = ParentMessageCodec.encode(
+            ParentMessage.Alert(WarrenAlert.Drift(RiskCategory.BODY_IMAGE, 0.03, 0.32, 7, 1)),
+        ).toString(Charsets.UTF_8)
+        assertEquals("WARREN1\nDRIFT BODY_IMAGE 0.03 0.32 7 1", text)
+    }
+
+    @Test fun `mesajele gresite intorc null`() {
+        listOf(
+            "",
+            "salut",
+            "WARREN2\nSEVERE SELF_HARM 1",
+            "WARREN1\nSEVERE NECUNOSCUT 1",
+            "WARREN1\nDRIFT BODY_IMAGE x 0.3 7 1",
+            "WARREN1\nSEVERE SELF_HARM 1\nSEVERE SELF_HARM 2",
+            "WARREN1\nDAY 2026-13-01 4 - -",
+            "WARREN1\nDAY 2026-12-01 4 BODY_IMAGE - extra",
+            "WARREN1\nPING",
+        ).forEach { assertNull(it, ParentMessageCodec.decode(it.toByteArray())) }
+    }
+}

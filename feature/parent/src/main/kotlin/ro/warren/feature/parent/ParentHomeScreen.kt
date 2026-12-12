@@ -73,6 +73,7 @@ private fun Report(report: ParentReport) {
         )
     }
     TopicsCard(report.summaries)
+    report.serverView?.let { ServerViewCard(it) }
     Text(
         "Warren nu îți arată postările și nu trimite nimic din conținutul lor. Primești doar categorii și procente, criptate.",
         style = MaterialTheme.typography.bodySmall,

@@ -26,9 +26,9 @@ warren://pair?v=1&id=<pairId>&pk=<cheia publică a părintelui>
 
 - `v`: versiunea formatului, acum `1`. Un cod cu altă versiune e refuzat.
 - `id`: identificatorul perechii (`pairId` din `EncryptedEnvelope`). Îl generează părintele: un UUID aleator.
-- `pk`: cheia publică a părintelui, 32 de bytes în Base64 URL-safe, fără `=` la final (43 de caractere).
+- `pk`: cheia publică a părintelui: 91 de bytes (P-256, codată X.509) în Base64 URL-safe, fără `=` la final (122 de caractere).
 
-**Cheia publică.** Criptarea reală (X25519 + AES-GCM, în `core:crypto`) nu e făcută încă și nu face parte din sarcina asta. Până atunci, `app` îi dă ecranului **32 de bytes aleatori** în loc de cheie. Când apare criptarea, se schimbă doar locul de unde vin cei 32 de bytes. Codul QR rămâne la fel.
+**Cheia publică.** Criptarea e gata, în `core:crypto`. În `app`, părintele generează cheile cu `WarrenKeys.generate()` și pune în cod `WarrenKeys.encodePublic(keys.public)`. Copilul verifică și reface cheia cu `WarrenKeys.decodePublic(bytes)`, care întoarce `null` pentru o cheie invalidă. Cheia privată a părintelui se salvează doar pe telefonul lui (`WarrenKeys.encodePrivate`) și nu apare niciodată în cod. Exemplul de folosire e în `app/.../SecureChannel.kt`.
 
 ## Ce fișiere se schimbă
 
@@ -53,7 +53,7 @@ Ecranele **nu** citesc și nu scriu ele `SettingsStore`. Primesc ce au nevoie pr
 @Composable fun ChildPairingScreen(onPaired: (PairingPayload) -> Unit)
 ```
 
-Salvarea în `SettingsStore` și generarea `pairId` și a cheii se fac în `app`.
+Salvarea în `SettingsStore` și generarea `pairId` și a cheilor se fac în `app`. Odată salvate, `SecureChannel` trebuie să le folosească pe acestea în locul celor generate pentru demo (e un TODO acolo).
 
 Partea cu **părintele** e simplă: generezi payload-ul o singură dată, îl salvezi, apoi îl afișezi. Dacă părintele închide aplicația și o deschide iar înainte să scaneze copilul, trebuie să vadă **același** cod.
 
@@ -83,14 +83,14 @@ La prima folosire, telefonul descarcă modulul de scanare din Play Services, dec
 ## Testele unitare pentru `PairingPayload`
 
 - `encode` urmat de `decode` dă înapoi aceleași date.
-- Cheia are exact 43 de caractere în cod și nu conține `+`, `/` sau `=`.
+- Cheia are exact 122 de caractere în cod și nu conține `+`, `/` sau `=`.
 - `decode` întoarce `null` pentru:
   - alt text (un link oarecare, text gol);
   - altă schemă (`https://...`);
   - `v=2`;
   - `id` lipsă sau gol;
   - `pk` care nu e Base64 valid;
-  - `pk` care nu are exact 32 de bytes.
+  - `pk` care nu are exact 91 de bytes.
 
 ## Cum verifici că merge
 
@@ -103,7 +103,6 @@ La prima folosire, telefonul descarcă modulul de scanare din Play Services, dec
 
 ## Ce NU intră în sarcina asta
 
-- Criptarea reală (`core:crypto`): o face altcineva, după.
 - Releul și confirmarea automată pe telefonul părintelui.
 - PIN-ul părintelui. E tot în primul pas din demo, dar e o sarcină separată, mică. Dacă îți rămâne timp, întreabă înainte să o începi.
 

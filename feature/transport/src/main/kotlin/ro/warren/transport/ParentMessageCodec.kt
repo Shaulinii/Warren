@@ -1,0 +1,75 @@
+package ro.warren.transport
+
+import ro.warren.model.DailySummary
+import ro.warren.model.ParentMessage
+import ro.warren.model.RiskCategory
+import ro.warren.model.Topic
+import ro.warren.model.WarrenAlert
+import java.time.LocalDate
+
+/**
+ * Transformă un [ParentMessage] în octeți (și înapoi), înainte de criptare.
+ *
+ * Format text, pe linii, ca să poată fi citit ușor la depanare. Ajunge oricum criptat la server.
+ * Prima linie e versiunea formatului:
+ * ```
+ * WARREN1
+ * DRIFT <categorie> <referință> <acum> <zile> <creat la>
+ * SEVERE <categorie> <creat la>
+ * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|->
+ * ```
+ * `decode` întoarce null pentru orice mesaj greșit, nu aruncă excepții.
+ */
+object ParentMessageCodec {
+    private const val HEADER = "WARREN1"
+
+    fun encode(message: ParentMessage): ByteArray {
+        val lines = mutableListOf(HEADER)
+        when (message) {
+            is ParentMessage.Alert -> lines += when (val a = message.alert) {
+                is WarrenAlert.Drift ->
+                    "DRIFT ${a.category} ${a.baselineShare} ${a.currentShare} ${a.sustainedDays} ${a.createdAtMillis}"
+                is WarrenAlert.SevereSignal -> "SEVERE ${a.category} ${a.createdAtMillis}"
+            }
+            is ParentMessage.DailyReport -> message.summaries.forEach { day ->
+                lines += "DAY ${day.date} ${day.totalItems} ${counts(day.riskCounts)} ${counts(day.topicCounts)}"
+            }
+        }
+        return lines.joinToString("\n").toByteArray(Charsets.UTF_8)
+    }
+
+    fun decode(bytes: ByteArray): ParentMessage? = runCatching {
+        val lines = bytes.toString(Charsets.UTF_8).lines()
+        require(lines.first() == HEADER)
+        val body = lines.drop(1).filter { it.isNotBlank() }.map { it.split(' ') }
+        when (body.firstOrNull()?.first()) {
+            "DRIFT" -> body.single().let { f ->
+                require(f.size == 6)
+                ParentMessage.Alert(
+                    WarrenAlert.Drift(RiskCategory.valueOf(f[1]), f[2].toDouble(), f[3].toDouble(), f[4].toInt(), f[5].toLong()),
+                )
+            }
+            "SEVERE" -> body.single().let { f ->
+                require(f.size == 3)
+                ParentMessage.Alert(WarrenAlert.SevereSignal(RiskCategory.valueOf(f[1]), f[2].toLong()))
+            }
+            "DAY", null -> ParentMessage.DailyReport(
+                body.map { f ->
+                    require(f.size == 5 && f[0] == "DAY")
+                    DailySummary(LocalDate.parse(f[1]), f[2].toInt(), parse(f[3], RiskCategory::valueOf), parse(f[4], Topic::valueOf))
+                },
+            )
+            else -> error("Tip necunoscut")
+        }
+    }.getOrNull()
+
+    private fun counts(map: Map<out Enum<*>, Int>): String =
+        map.entries.filter { it.value > 0 }.joinToString(",") { "${it.key.name}=${it.value}" }.ifEmpty { "-" }
+
+    private fun <E> parse(text: String, valueOf: (String) -> E): Map<E, Int> =
+        if (text == "-") emptyMap()
+        else text.split(',').associate { pair ->
+            val (key, value) = pair.split('=').also { require(it.size == 2) }
+            valueOf(key) to value.toInt()
+        }
+}
