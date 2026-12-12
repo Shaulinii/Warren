@@ -81,7 +81,8 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`core/crypto`](core/crypto/) | criptarea end-to-end | de implementat |
 | [`core/ui`](core/ui/) | tema și componentele comune | ✅ |
 | [`collector/service`](collector/) | serviciul de accesibilitate | ✅ |
-| [`collector/tiktok`](collector/tiktok/) | parserul TikTok | de implementat |
+| [`collector/common`](collector/common/) | unealta comună de extragere pentru parsere | ✅ |
+| [`collector/tiktok`](collector/tiktok/) | parserul TikTok | ✅ |
 | [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | de implementat |
 | [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | planificat |
 | [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | de implementat |
