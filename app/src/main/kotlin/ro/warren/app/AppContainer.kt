@@ -19,6 +19,8 @@ import ro.warren.collector.instagram.InstagramReelsParser
 import ro.warren.collector.tiktok.TikTokParser
 import ro.warren.collector.youtube.YouTubeShortsParser
 import ro.warren.data.RoomContentRepository
+import ro.warren.data.ParentProfileStore
+import ro.warren.model.Role
 import ro.warren.data.SettingsStore
 import ro.warren.demo.DemoHistoryGenerator
 import ro.warren.model.AlertTransport
@@ -34,9 +36,12 @@ import ro.warren.transport.RelayTransport
  * (alt clasificator, transportul prin releu, un parser nou), schimbi o linie aici.
  */
 class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings = SettingsStore(context)
+    /** Pe telefonul părintelui: numele lui, copiii asociați și notificările. */
+    val parentProfile = ParentProfileStore(context, settings)
     private val roomRepository = RoomContentRepository.create(context)
     val repository: ContentRepository = roomRepository
 
@@ -73,10 +78,15 @@ class AppContainer(context: Context) {
 
     val severeSignals = SevereSignalHandler(context.applicationContext, onAlert = { sendSevereSignal(it) })
 
+    /** Rapoartele și notificările tuturor copiilor, pe telefonul părintelui. */
+    val parentHub by lazy { ParentHub(this, parentProfile, ParentNotifier(appContext)) }
+
     val pipeline = ContentPipeline(classifier, repository, appScope, severeSignals::handle)
 
     init {
         ai.start()
+        // Pe telefonul părintelui, alertele vin și cât timp aplicația e blocată cu PIN.
+        if (settings.role == Role.PARENT) parentHub.sync()
         // Postările salvate primesc temele din lista de cuvinte actuală (de ex. după ce am adăugat teme noi).
         appScope.launch {
             val changed = roomRepository.retagTopics { keywordClassifier.classify(it).topics }

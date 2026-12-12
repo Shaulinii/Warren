@@ -23,7 +23,7 @@ import java.time.ZoneId
 internal suspend fun AppContainer.buildDemoReport(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
-): ParentReport = buildSimulatedReport(demo.generate(endDate = today), zone)
+): ParentReport = buildSimulatedReport(demo.generate(endDate = today), zone, SecureChannel(transport))
 
 /** Profil exemplu calm pentru ecranul Acasă, ca juriul să vadă cum arată cu mai mulți copii. */
 internal suspend fun AppContainer.buildExampleChildReport(

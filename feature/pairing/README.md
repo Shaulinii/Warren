@@ -39,3 +39,7 @@ Ecranele nu accesează `SettingsStore` direct; salvarea și generarea cheilor se
   ```bash
   adb shell pm clear ro.warren
   ```
+
+## Adăugarea unui copil
+
+`ChildNameScreen` cere întâi numele copilului, apoi `ParentPairingScreen` arată codul QR pentru el (cu „Anulează” când părintele are deja copii). Părintele are o singură pereche de chei pentru toți copiii. Fiecare copil primește un `pairId` nou.

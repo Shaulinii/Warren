@@ -3,10 +3,14 @@ package ro.warren.app
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ro.warren.crypto.WarrenKeys
+import ro.warren.feature.pairing.ChildNameScreen
 import ro.warren.feature.pairing.ChildPairingScreen
 import ro.warren.feature.pairing.PairingPayload
 import ro.warren.feature.pairing.ParentPairingScreen
@@ -26,22 +30,7 @@ internal fun PairingFlow(
     onPaired: () -> Unit,
 ) {
     when (role) {
-        Role.PARENT -> {
-            val payload = remember { container.parentPairingPayload() }
-            val confirm = {
-                container.settings.pairId = payload.pairId
-                container.settings.pendingPairId = null
-                onPaired()
-            }
-            LaunchedEffect(payload.pairId) {
-                while (!container.relay.isJoined(payload.pairId)) delay(1_000)
-                confirm()
-            }
-            ParentPairingScreen(
-                payload = payload,
-                onManualConfirm = if (BuildConfig.DEBUG) confirm else null,
-            )
-        }
+        Role.PARENT -> ParentAddChildFlow(container, onAdded = { onPaired() }, onCancel = null)
 
         Role.CHILD -> {
             ChildPairingScreen(
@@ -55,6 +44,53 @@ internal fun PairingFlow(
             )
         }
     }
+}
+
+/**
+ * Pe telefonul părintelui: numele copilului → codul QR → copilul apare în profil.
+ * La primul copil nu se poate anula; la următorii, [onCancel] întoarce la profil.
+ */
+@Composable
+internal fun ParentAddChildFlow(
+    container: AppContainer,
+    onAdded: (pairId: String) -> Unit,
+    onCancel: (() -> Unit)?,
+) {
+    val profile = container.parentProfile
+    var name by remember { mutableStateOf(profile.pendingChildName) }
+    val cancel = onCancel?.let {
+        {
+            profile.pendingChildName = null
+            container.settings.pendingPairId = null
+            it()
+        }
+    }
+    val currentName = name
+    if (currentName == null) {
+        ChildNameScreen(
+            onContinue = { profile.pendingChildName = it; name = it },
+            onCancel = cancel,
+        )
+        return
+    }
+    val payload = remember { container.parentPairingPayload() }
+    val confirm = {
+        profile.addChild(payload.pairId, currentName)
+        profile.pendingChildName = null
+        container.settings.pendingPairId = null
+        container.parentHub.sync()
+        onAdded(payload.pairId)
+    }
+    LaunchedEffect(payload.pairId) {
+        while (!container.relay.isJoined(payload.pairId)) delay(1_000)
+        confirm()
+    }
+    ParentPairingScreen(
+        payload = payload,
+        onManualConfirm = if (BuildConfig.DEBUG) confirm else null,
+        childName = currentName,
+        onCancel = cancel,
+    )
 }
 
 /** Anunță releul că acest telefon a scanat codul. Încearcă până reușește, chiar dacă releul pornește mai târziu. */
@@ -73,21 +109,16 @@ private fun AppContainer.announceJoined(pairId: String) = appScope.launch {
     }
 }
 
+/**
+ * Codul QR al părintelui. Cheia părintelui e una singură, pentru toți copiii; fiecare copil primește
+ * o pereche nouă (`pairId`). Codul afișat rămâne același dacă aplicația se redeschide înainte de scanare.
+ */
 private fun AppContainer.parentPairingPayload(): PairingPayload {
-    val existingId = settings.pendingPairId
-    val existingPublic = settings.ownPublicKey
-    val existingPrivate = settings.ownPrivateKey
-    if (existingId != null && existingPublic != null && existingPrivate != null) {
-        return PairingPayload(pairId = existingId, parentPublicKey = existingPublic)
+    if (settings.ownPublicKey == null || settings.ownPrivateKey == null) {
+        val keys = WarrenKeys.generate()
+        settings.ownPublicKey = WarrenKeys.encodePublic(keys.public)
+        settings.ownPrivateKey = WarrenKeys.encodePrivate(keys.private)
     }
-
-    val keys = WarrenKeys.generate()
-    val publicBytes = WarrenKeys.encodePublic(keys.public)
-    val privateBytes = WarrenKeys.encodePrivate(keys.private)
-    val pairId = UUID.randomUUID().toString()
-
-    settings.ownPublicKey = publicBytes
-    settings.ownPrivateKey = privateBytes
-    settings.pendingPairId = pairId
-    return PairingPayload(pairId = pairId, parentPublicKey = publicBytes)
+    val pairId = settings.pendingPairId ?: UUID.randomUUID().toString().also { settings.pendingPairId = it }
+    return PairingPayload(pairId = pairId, parentPublicKey = settings.ownPublicKey!!)
 }

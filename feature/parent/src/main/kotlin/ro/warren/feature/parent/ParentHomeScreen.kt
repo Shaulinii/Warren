@@ -10,7 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,26 +32,48 @@ import ro.warren.ui.kit.rememberKitGaze
 
 private enum class ParentTab { HOME, ADVICE }
 
+/** Ecranele care acoperă tot, peste tab-uri: lista de notificări și profilul părintelui. */
+private enum class ParentOverlay { NONE, NOTIFICATIONS, PROFILE }
+
 /**
- * Containerul principal al părintelui cu navigație jos între:
- * - **Acasă**: lista copiilor cu timp petrecut și mini-grafice săptămânale → raportul personal al copilului;
- * - **Sfaturi**: pagina separată cu ghidul de conversație și resurse.
+ * Containerul principal al părintelui:
+ * - sus, [ParentTopBar]: copilul curent (alegi altul sau adaugi unul), notificările și profilul;
+ * - **Acasă**: toți copiii sau raportul copilului ales;
+ * - **Sfaturi**: ghidul de conversație, pentru copilul ales sau pentru toți.
+ *
+ * [requestedChildId] deschide direct raportul unui copil (de exemplu din notificare).
  */
 @Composable
 fun ParentHomeScreen(
     children: List<ParentChildProfile>,
     loading: Boolean,
-    onLoadDemo: () -> Unit,
-    onClearDemo: (() -> Unit)?,
+    onLoadDemo: (childId: String) -> Unit,
+    onClearDemo: (childId: String?) -> Unit,
+    account: ParentAccount,
+    notifications: List<ParentNotification>,
+    actions: ParentAccountActions,
+    requestedChildId: String? = null,
+    onRequestHandled: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(ParentTab.HOME) }
+    var overlay by rememberSaveable { mutableStateOf(ParentOverlay.NONE) }
     var selectedChildId by rememberSaveable { mutableStateOf<String?>(null) }
     var adviceCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val defaultAlertCategory = children.firstNotNullOfOrNull { child ->
+    LaunchedEffect(requestedChildId) {
+        if (requestedChildId != null) {
+            selectedChildId = requestedChildId
+            tab = ParentTab.HOME
+            overlay = ParentOverlay.NONE
+            onRequestHandled()
+        }
+    }
+
+    val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
+    val adviceChildren = selectedChild?.let(::listOf) ?: children
+    val defaultAlertCategory = adviceChildren.firstNotNullOfOrNull { child ->
         child.report?.severeSignals?.lastOrNull()?.category ?: child.report?.driftAlert?.category
     }
-    val hasAnyAlert = defaultAlertCategory != null
     val selectedCategory = adviceCategoryName
         ?.let { name -> RiskCategory.entries.firstOrNull { it.name == name } }
         ?: defaultAlertCategory
@@ -59,37 +83,84 @@ fun ParentHomeScreen(
         adviceCategoryName = category.name
         tab = ParentTab.ADVICE
     }
+    val closeNotifications = {
+        actions.onNotificationsSeen()
+        overlay = ParentOverlay.NONE
+    }
 
-    // Kit se uită după degetul părintelui pe orice tab.
+    BackHandler(enabled = overlay != ParentOverlay.NONE) {
+        if (overlay == ParentOverlay.NOTIFICATIONS) closeNotifications() else overlay = ParentOverlay.NONE
+    }
+    BackHandler(enabled = overlay == ParentOverlay.NONE && (tab != ParentTab.HOME || selectedChildId != null)) {
+        if (tab != ParentTab.HOME) tab = ParentTab.HOME else selectedChildId = null
+    }
+
+    // Kit se uită după degetul părintelui pe orice ecran.
     val gaze = rememberKitGaze()
     CompositionLocalProvider(LocalKitGaze provides gaze) {
         Column(Modifier.fillMaxSize().kitGazeSource(gaze)) {
+            when (overlay) {
+                ParentOverlay.NOTIFICATIONS -> {
+                    ParentNotificationsScreen(
+                        notifications = notifications,
+                        onBack = closeNotifications,
+                        onOpen = { notification ->
+                            closeNotifications()
+                            selectedChildId = notification.childId
+                            tab = ParentTab.HOME
+                        },
+                    )
+                    return@Column
+                }
+                ParentOverlay.PROFILE -> {
+                    ParentProfileScreen(
+                        account = account,
+                        children = children,
+                        actions = actions,
+                        onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
+                        onBack = { overlay = ParentOverlay.NONE },
+                    )
+                    return@Column
+                }
+                ParentOverlay.NONE -> Unit
+            }
+
+            ParentTopBar(
+                children = children,
+                selectedChild = selectedChild,
+                parentName = account.name,
+                unread = notifications.count { it.unread },
+                onSelectChild = { selectedChildId = it },
+                onAddChild = actions.onAddChild,
+                onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
+                onOpenProfile = { overlay = ParentOverlay.PROFILE },
+            )
+
             Box(Modifier.weight(1f)) {
                 when (tab) {
-                    ParentTab.HOME -> {
-                        val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
-                        if (selectedChild != null) {
-                            ChildReportScreen(
-                                child = selectedChild,
-                                loading = loading,
-                                onBack = { selectedChildId = null },
-                                onOpenAdvice = openAdvice,
-                                onLoadDemo = onLoadDemo,
-                                onClearDemo = onClearDemo,
-                            )
-                        } else {
-                            ParentChildrenScreen(
-                                children = children,
-                                loading = loading,
-                                onSelectChild = { selectedChildId = it },
-                                onLoadDemo = onLoadDemo,
-                                onClearDemo = onClearDemo,
-                            )
-                        }
+                    ParentTab.HOME -> if (selectedChild != null) {
+                        ChildReportScreen(
+                            child = selectedChild,
+                            loading = loading,
+                            onBack = { selectedChildId = null },
+                            onOpenAdvice = openAdvice,
+                            onLoadDemo = { onLoadDemo(selectedChild.id) },
+                            onClearDemo = if (selectedChild.demoLoaded) ({ onClearDemo(selectedChild.id) }) else null,
+                        )
+                    } else {
+                        ParentChildrenScreen(
+                            children = children,
+                            loading = loading,
+                            greeting = account.name,
+                            onSelectChild = { selectedChildId = it },
+                            onLoadDemo = onLoadDemo,
+                            onClearDemo = if (children.any { it.demoLoaded }) ({ onClearDemo(null) }) else null,
+                            onAddChild = actions.onAddChild,
+                        )
                     }
 
                     ParentTab.ADVICE -> ParentAdviceScreen(
-                        children = children,
+                        children = adviceChildren,
                         selectedCategory = selectedCategory,
                         onSelectCategory = { adviceCategoryName = it.name },
                     )
@@ -109,54 +180,10 @@ fun ParentHomeScreen(
                 NavigationBarItem(
                     selected = tab == ParentTab.ADVICE,
                     onClick = { tab = ParentTab.ADVICE },
-                    icon = { AdviceIcon(hasAlert = hasAnyAlert) },
+                    icon = { AdviceIcon(hasAlert = defaultAlertCategory != null) },
                     label = { Text("Sfaturi") },
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeIcon() {
-    val tint = MaterialTheme.colorScheme.onSurface
-    Canvas(Modifier.size(22.dp)) {
-        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val path = Path().apply {
-            moveTo(size.width * 0.14f, size.height * 0.46f)
-            lineTo(size.width * 0.50f, size.height * 0.14f)
-            lineTo(size.width * 0.86f, size.height * 0.46f)
-            lineTo(size.width * 0.86f, size.height * 0.86f)
-            lineTo(size.width * 0.14f, size.height * 0.86f)
-            close()
-        }
-        drawPath(path, color = tint, style = stroke)
-    }
-}
-
-@Composable
-private fun AdviceIcon(hasAlert: Boolean) {
-    val tint = MaterialTheme.colorScheme.onSurface
-    val alertColor = MaterialTheme.colorScheme.error
-    Canvas(Modifier.size(22.dp)) {
-        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val path = Path().apply {
-            moveTo(size.width * 0.16f, size.height * 0.22f)
-            lineTo(size.width * 0.84f, size.height * 0.22f)
-            lineTo(size.width * 0.84f, size.height * 0.68f)
-            lineTo(size.width * 0.44f, size.height * 0.68f)
-            lineTo(size.width * 0.24f, size.height * 0.86f)
-            lineTo(size.width * 0.24f, size.height * 0.68f)
-            lineTo(size.width * 0.16f, size.height * 0.68f)
-            close()
-        }
-        drawPath(path, color = tint, style = stroke)
-        if (hasAlert) {
-            drawCircle(
-                color = alertColor,
-                radius = 3.5.dp.toPx(),
-                center = Offset(size.width * 0.84f, size.height * 0.20f),
-            )
         }
     }
 }

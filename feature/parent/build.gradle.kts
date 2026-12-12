@@ -12,5 +12,6 @@ android {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    implementation(libs.androidx.activity.compose) // BackHandler: butonul Înapoi închide profilul și notificările
     testImplementation(libs.junit)
 }

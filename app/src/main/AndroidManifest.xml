@@ -3,6 +3,8 @@
 
     <!-- Doar pentru releu. Tot ce pleacă e deja criptat cap-coadă (EciesCipher), de aceea HTTP simplu e acceptabil. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Notificările de pe telefonul părintelui: derivă și semnale grave. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".WarrenApplication"

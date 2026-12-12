@@ -1,0 +1,38 @@
+package ro.warren.feature.parent
+
+import ro.warren.model.RiskCategory
+
+/** O notificare din lista părintelui: ce copil, ce categorie, cât din feed. Fără postări. */
+data class ParentNotification(
+    val id: String,
+    val childId: String,
+    val childName: String,
+    val severe: Boolean,
+    val category: RiskCategory,
+    /** Cât din feed e acum categoria, pentru derivă; 0 pentru semnale grave. */
+    val share: Double,
+    val atMillis: Long,
+    val unread: Boolean,
+)
+
+/** Profilul părintelui, așa cum îl arată ecranul de setări. */
+data class ParentAccount(
+    val name: String,
+    val notifyDrift: Boolean,
+    /** false dacă Android nu are voie să afișeze notificări (Android 13+). */
+    val systemNotificationsAllowed: Boolean,
+)
+
+/** Ce poate schimba părintele din profil. `app` le leagă de stocare și de ecranele de PIN/QR. */
+class ParentAccountActions(
+    val onRename: (String) -> Unit,
+    val onNotifyDriftChange: (Boolean) -> Unit,
+    val onAllowSystemNotifications: () -> Unit,
+    val onAddChild: () -> Unit,
+    val onRenameChild: (childId: String, name: String) -> Unit,
+    val onRemoveChild: (childId: String) -> Unit,
+    val onChangePin: () -> Unit,
+    val onReset: () -> Unit,
+    /** Părintele a văzut lista de notificări: ce era necitit devine citit. */
+    val onNotificationsSeen: () -> Unit,
+)

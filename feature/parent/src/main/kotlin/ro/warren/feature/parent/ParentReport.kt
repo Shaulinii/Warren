@@ -46,4 +46,6 @@ data class ParentChildProfile(
     val subtitle: String,
     val report: ParentReport?,
     val isDemo: Boolean = false,
+    /** Copil real peste care părintele a încărcat istoricul demo de 14 zile. */
+    val demoLoaded: Boolean = false,
 )

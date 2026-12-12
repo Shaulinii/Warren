@@ -37,3 +37,10 @@ Interfața părintelui cu 3 ecrane, navigată din `ParentHomeScreen`:
 
 - Setarea de vizibilitate pentru copil (minim, parțial, complet) direct din telefonul părintelui.
 - Multi-pairing real pe mai multe dispozitive fizice și timp real din `UsageStatsManager`.
+
+## Mai mulți copii, notificări și profil
+
+- `ParentTopBar`: sus apare copilul curent. Apeși pe el și alegi alt copil, „Toți copiii” sau „Adaugă un copil”. Tot acolo sunt clopoțelul cu notificările necitite și profilul părintelui.
+- `ParentNotificationsScreen`: istoricul alertelor (derivă, semnale grave). Apeși pe o alertă și ajungi la raportul copilului.
+- `ParentProfileScreen`: numele părintelui, copiii (editezi numele, scoți un copil, adaugi unul nou), notificările, schimbarea PIN-ului și resetarea.
+- Tipurile `ParentNotification`, `ParentAccount` și `ParentAccountActions` sunt doar pentru interfață. Stocarea și QR-ul le leagă `app` (`ParentHome.kt`).
