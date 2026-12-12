@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.ContentRepository
 import ro.warren.model.DailySummary
+import ro.warren.model.FeedStats
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -22,15 +23,7 @@ class RoomContentRepository private constructor(
         dao.between(from.toEpochDay(), to.toEpochDay())
             .groupBy { it.epochDay }
             .toSortedMap()
-            .map { (day, rows) ->
-                val items = rows.map { it.toModel().classification }
-                DailySummary(
-                    date = LocalDate.ofEpochDay(day),
-                    totalItems = rows.size,
-                    riskCounts = items.flatMap { it.risks }.groupingBy { it }.eachCount(),
-                    topicCounts = items.flatMap { it.topics }.groupingBy { it }.eachCount(),
-                )
-            }
+            .map { (day, rows) -> FeedStats.summarize(LocalDate.ofEpochDay(day), rows.map { it.toModel() }, zone) }
 
     override fun recent(limit: Int): Flow<List<ClassifiedItem>> =
         dao.recent(limit).map { rows -> rows.map { it.toModel() } }
