@@ -17,10 +17,8 @@ Regula de aur: orice task se judecă după întrebarea *„ajută demo-ul să me
 Tu ții firul: ce intră în `main`, cum curge demo-ul, cine vorbește când.
 
 - [x] 🔴 **Merge PR #14 în `main`.** Aduce datele reale, trimiterea la 5 postări și statisticile copilului. `main` trebuie să fie mereu bun de prezentat.
-- [ ] 🔴 **Hotărăște cum ajung telefoanele la releu pe scenă.**
-  - Varianta 1, cablu USB + `adb reverse`: merge acum, dar telefoanele stau legate de laptop.
-  - Varianta 2, releul pe IP-ul laptopului în Wi-Fi: telefoanele sunt libere, dar depinde de rețeaua sălii. Trebuie testată acolo.
-- [ ] 🔴 **Verifică PIN-ul părintelui.** După un force-stop, S23 părea să deschidă panoul fără PIN. Dacă se confirmă, se repară (`MainActivity`, `parentUnlocked`).
+- [x] 🔴 **Hotărăște cum ajung telefoanele la releu pe scenă.** Am ales cablul USB. Părintele e emulatorul de pe laptop, copilul e POCO, legat prin USB. Înainte de demo, ambii au nevoie de `adb reverse tcp:8787 tcp:8787`.
+- [x] 🔴 **Verifică PIN-ul părintelui.** După un force-stop, S23 părea să deschidă panoul fără PIN. Dacă se confirmă, se repară (`MainActivity`, `parentUnlocked`).
 - [ ] 🔴 **Două repetiții complete pe build-ul din `main`**, cronometrate. Ordinea e cea din CLAUDE.md:
   1. rolul, PIN-ul și QR-ul;
   2. scroll pe TikTok;
