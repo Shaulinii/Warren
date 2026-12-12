@@ -13,7 +13,11 @@ import ro.warren.data.ParentProfileStore
 import ro.warren.data.StoredNotification
 import ro.warren.feature.parent.ParentReport
 import ro.warren.feature.parent.label
+import ro.warren.feature.parent.parentBody
+import ro.warren.feature.parent.parentTitle
 import ro.warren.feature.parent.percent
+import ro.warren.feature.parent.urgent
+import ro.warren.model.ParentMessage
 import ro.warren.model.WarrenAlert
 import java.time.Instant
 import java.time.ZoneId
@@ -66,6 +70,7 @@ class ParentHub internal constructor(
                 container.liveParentReports(pairId).debounce(CATCH_UP_MILLIS).collect { report ->
                     _reports.update { it + (pairId to report) }
                     report.alerts.forEach { onAlert(pairId, it) }
+                    report.requests.forEach { onRequest(pairId, it) }
                 }
             }
         }
@@ -93,6 +98,23 @@ class ParentHub internal constructor(
         profile.clear()
         sync()
         _seenAt.value = 0L
+    }
+
+    /** Copilul a apăsat un buton: ajutor, o discuție sau starea lui. Vine mereu, nu se poate opri din setări. */
+    private fun onRequest(pairId: String, request: ParentMessage.ChildRequest) {
+        val stored = StoredNotification(
+            key = "request:$pairId:${request.kind}:${request.createdAtMillis}",
+            pairId = pairId, severe = request.urgent, category = request.storedCategory,
+            share = 0.0, atMillis = request.createdAtMillis,
+        )
+        if (!profile.record(stored)) return
+        _notifications.value = profile.notifications
+        if (now() - request.createdAtMillis >= FRESH_MILLIS) return
+        val name = profile.children.firstOrNull { it.pairId == pairId }?.name ?: ParentProfileStore.DEFAULT_CHILD_NAME
+        notifier.show(
+            id = stored.key.hashCode(), pairId = pairId, severe = request.urgent,
+            title = request.parentTitle(name), text = request.parentBody(),
+        )
     }
 
     private fun onAlert(pairId: String, alert: WarrenAlert) {

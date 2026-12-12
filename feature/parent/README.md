@@ -43,4 +43,6 @@ Interfața părintelui cu 3 ecrane, navigată din `ParentHomeScreen`:
 - `ParentTopBar`: sus apare copilul curent. Apeși pe el și alegi alt copil, „Toți copiii” sau „Adaugă un copil”. Tot acolo sunt clopoțelul cu notificările necitite și profilul părintelui.
 - `ParentNotificationsScreen`: istoricul alertelor (derivă, semnale grave). Apeși pe o alertă și ajungi la raportul copilului.
 - `ParentProfileScreen`: numele părintelui, copiii (editezi numele, scoți un copil, adaugi unul nou), notificările, schimbarea PIN-ului și resetarea.
+- Cererile copilului (`ChildRequest`) apar ca notificare și ca `ChildRequestCard` sus în raportul lui. „Am nevoie de ajutor” e urgentă, cu roșu. Textele sunt în `ChildRequestTexts.kt`.
+- Lângă numele copilului apare vârsta, aleasă când a fost adăugat.
 - Tipurile `ParentNotification`, `ParentAccount` și `ParentAccountActions` sunt doar pentru interfață. Stocarea și QR-ul le leagă `app` (`ParentHome.kt`).

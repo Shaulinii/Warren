@@ -6,7 +6,30 @@ import kotlinx.coroutines.flow.Flow
 sealed interface ParentMessage {
     data class Alert(val alert: WarrenAlert) : ParentMessage
     data class DailyReport(val summaries: List<DailySummary>) : ParentMessage
+
+    /**
+     * Copilul a apăsat el însuși un buton: cere ajutor, vrea să vorbească sau își împarte starea.
+     * Pleacă doar când copilul alege, nu automat. [mood] e completat doar pentru [ChildRequestKind.MOOD].
+     */
+    data class ChildRequest(
+        val kind: ChildRequestKind,
+        val createdAtMillis: Long,
+        val mood: ChildMood? = null,
+    ) : ParentMessage
 }
+
+/** Ce poate cere copilul din aplicația lui. */
+enum class ChildRequestKind {
+    /** „Am nevoie de ajutor”: ajunge la părinte ca notificare urgentă. */
+    HELP,
+    /** „Vreau să vorbim”: o rugăminte liniștită, fără urgență. */
+    TALK,
+    /** Copilul a ales să-i arate părintelui cum se simte azi. */
+    MOOD,
+}
+
+/** Starea aleasă de copil. Rămâne pe telefonul lui, dacă nu alege să o trimită. */
+enum class ChildMood { GREAT, GOOD, OK, SAD, ANGRY }
 
 /** Un mesaj criptat end-to-end. Serverul vede doar asta și nu îl poate citi. */
 class EncryptedEnvelope(

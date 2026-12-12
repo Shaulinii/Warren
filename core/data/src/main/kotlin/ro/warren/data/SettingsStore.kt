@@ -1,6 +1,8 @@
 package ro.warren.data
 
 import android.content.Context
+import ro.warren.model.AgeTier
+import ro.warren.model.ChildMood
 import ro.warren.model.ChildVisibility
 import ro.warren.model.Role
 import java.security.MessageDigest
@@ -17,6 +19,22 @@ class SettingsStore(context: Context) {
     var childAge: Int?
         get() = prefs.getInt(KEY_AGE, -1).takeIf { it > 0 }
         set(value) = prefs.edit().putInt(KEY_AGE, value ?: -1).apply()
+
+    /** Designul aplicației copilului, după vârsta primită prin QR. */
+    val ageTier: AgeTier
+        get() = AgeTier.fromAge(childAge)
+
+    /** Când a ajuns ultima oară un mesaj la releu de pe acest telefon. 0 dacă niciodată. Arătat copilului. */
+    var lastSentAtMillis: Long
+        get() = prefs.getLong(KEY_LAST_SENT, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_SENT, value).apply()
+
+    /** Starea aleasă de copil azi. Rămâne pe telefon; pleacă doar dacă o trimite el. */
+    var mood: ChildMood?
+        get() = prefs.getString(KEY_MOOD, null)?.let { runCatching { ChildMood.valueOf(it) }.getOrNull() }
+            ?.takeIf { prefs.getLong(KEY_MOOD_DAY, -1) == java.time.LocalDate.now().toEpochDay() }
+        set(value) = prefs.edit().putString(KEY_MOOD, value?.name)
+            .putLong(KEY_MOOD_DAY, java.time.LocalDate.now().toEpochDay()).apply()
 
     var visibility: ChildVisibility
         get() = prefs.getString(KEY_VISIBILITY, null)?.let(ChildVisibility::valueOf)
@@ -99,6 +117,9 @@ class SettingsStore(context: Context) {
         const val KEY_ROLE = "role"
         const val KEY_AGE = "child_age"
         const val KEY_VISIBILITY = "visibility"
+        const val KEY_LAST_SENT = "last_sent_at"
+        const val KEY_MOOD = "mood"
+        const val KEY_MOOD_DAY = "mood_day"
         const val KEY_AI_ENABLED = "ai_enabled"
         const val KEY_PIN = "parent_pin_hash"
         const val KEY_PAIR_ID = "pair_id"

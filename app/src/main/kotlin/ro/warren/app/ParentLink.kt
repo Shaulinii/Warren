@@ -7,6 +7,8 @@ import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.crypto.EciesCipher
 import ro.warren.crypto.WarrenKeys
 import ro.warren.demo.DemoHistoryGenerator
+import ro.warren.model.ChildMood
+import ro.warren.model.ChildRequestKind
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.EncryptedEnvelope
 import ro.warren.model.ParentMessage
@@ -27,7 +29,21 @@ internal suspend fun AppContainer.sendToParent(message: ParentMessage): Boolean 
     val parentKey = settings.peerPublicKey?.let(WarrenKeys::decodePublic) ?: return false
     val cipher = EciesCipher(parentKey, pairId = pairId)
     relay.send(EncryptedEnvelope(pairId, cipher.encrypt(ParentMessageCodec.encode(message))))
+    settings.lastSentAtMillis = System.currentTimeMillis()
     return true
+}
+
+/**
+ * Copilul a apăsat „Am nevoie de ajutor”, „Vreau să vorbim” sau și-a trimis starea.
+ * Încearcă de câteva ori; întoarce true dacă mesajul a ajuns la releu.
+ */
+internal suspend fun AppContainer.sendChildRequest(kind: ChildRequestKind, mood: ChildMood? = null): Boolean {
+    val request = ParentMessage.ChildRequest(kind, System.currentTimeMillis(), mood)
+    repeat(3) { attempt ->
+        if (runCatching { sendToParent(request) }.getOrDefault(false)) return true
+        delay(1_500L * (attempt + 1))
+    }
+    return false
 }
 
 /** Rezultatul unei trimiteri: câte zile și câte postări au intrat în raport. */

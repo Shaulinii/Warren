@@ -1,5 +1,7 @@
 package ro.warren.transport
 
+import ro.warren.model.ChildMood
+import ro.warren.model.ChildRequestKind
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
 import ro.warren.model.Platform
@@ -17,6 +19,7 @@ import java.time.LocalDate
  * WARREN1
  * DRIFT <categorie> <referință> <acum> <zile> <creat la>
  * SEVERE <categorie> <creat la>
+ * REQUEST <HELP|TALK|MOOD> <creat la> [stare, doar la MOOD]
  * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|-> <PLATFORMĂ=n,...|-> <noaptea> <diversitate|->
  * ```
  * Ultimele trei câmpuri din `DAY` au apărut mai târziu; mesajele fără ele se citesc în continuare.
@@ -37,6 +40,8 @@ object ParentMessageCodec {
                 lines += "DAY ${day.date} ${day.totalItems} ${counts(day.riskCounts)} ${counts(day.topicCounts)} " +
                     "${counts(day.platformCounts)} ${day.lateNightItems} ${day.diversity ?: "-"}"
             }
+            is ParentMessage.ChildRequest ->
+                lines += "REQUEST ${message.kind} ${message.createdAtMillis}" + (message.mood?.let { " $it" } ?: "")
         }
         return lines.joinToString("\n").toByteArray(Charsets.UTF_8)
     }
@@ -55,6 +60,11 @@ object ParentMessageCodec {
             "SEVERE" -> body.single().let { f ->
                 require(f.size == 3)
                 ParentMessage.Alert(WarrenAlert.SevereSignal(RiskCategory.valueOf(f[1]), f[2].toLong()))
+            }
+            "REQUEST" -> body.single().let { f ->
+                val kind = ChildRequestKind.valueOf(f[1])
+                require(f.size == if (kind == ChildRequestKind.MOOD) 4 else 3)
+                ParentMessage.ChildRequest(kind, f[2].toLong(), f.getOrNull(3)?.let(ChildMood::valueOf))
             }
             "DAY", null -> ParentMessage.DailyReport(
                 body.map { f ->

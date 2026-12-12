@@ -67,6 +67,8 @@ internal fun ChildReportScreen(
             }
         }
 
+        report?.requests?.lastOrNull()?.let { ChildRequestCard(it, child.name) }
+
         if (report == null || report.summaries.isEmpty()) {
             EmptyChildReport(child.isDemo, loading, onLoadDemo)
         } else {
