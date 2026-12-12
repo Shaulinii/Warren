@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +26,8 @@ import ro.warren.model.ChildVisibility
 
 /**
  * Setările de pe telefonul copilului, deschise doar după PIN-ul părintelui.
- * Aici părintele alege și cât vede copilul din propriul feed ([ChildVisibility]).
- *
- * Aici părintele alege și cât vede copilul din propriul feed ([ChildVisibility]).
+ * Aici părintele alege cât vede copilul din propriul feed ([ChildVisibility])
+ * și dacă pornește analiza AI ([AiSettingCard]).
  *
  * TODO: alegerea vârstei.
  */
@@ -38,10 +39,12 @@ fun ParentSettingsScreen(
     onVisibilityChange: ((ChildVisibility) -> Unit)? = null,
     collectorEnabled: Boolean = true,
     onEnableCollector: () -> Unit = {},
+    /** Cardul pentru analiza AI. `null` îl ascunde. */
+    aiSetting: (@Composable () -> Unit)? = null,
 ) {
     var confirming by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (!collectorEnabled) CollectorOffCard(onEnableCollector)
@@ -59,6 +62,7 @@ fun ParentSettingsScreen(
                 }
             }
         }
+        aiSetting?.invoke()
         if (!confirming) {
             Button(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Resetează Warren pe acest telefon")
