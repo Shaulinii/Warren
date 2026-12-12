@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,8 +26,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildHomeScreen
+import ro.warren.feature.child.ParentSettingsScreen
 import ro.warren.feature.parent.ParentHomeScreen
+import androidx.compose.runtime.saveable.rememberSaveable
+import ro.warren.feature.parent.ParentReport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import ro.warren.model.RiskCategory
 import ro.warren.model.Role
+import ro.warren.model.WarrenAlert
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
@@ -37,25 +46,90 @@ class MainActivity : ComponentActivity() {
         setContent {
             WarrenTheme {
                 Scaffold { padding ->
-                    var role by remember { mutableStateOf(container.settings.role) }
-                    Column(Modifier.padding(padding)) {
-                        when (role) {
-                            null -> RoleSelection { chosen ->
-                                container.settings.role = chosen
-                                role = chosen
-                            }
-                            Role.PARENT -> ParentHomeScreen()
-                            Role.CHILD -> ChildHome()
-                        }
-                    }
+                    Column(Modifier.padding(padding)) { WarrenNavigation(container) }
                 }
             }
         }
     }
 }
 
+/**
+ * Rol → PIN (o singură dată, la configurare) → ecranul principal.
+ * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere.
+ */
 @Composable
-private fun ChildHome() {
+private fun WarrenNavigation(container: AppContainer) {
+    val settings = container.settings
+    var role by remember { mutableStateOf(settings.role) }
+    var pendingRole by remember { mutableStateOf<Role?>(null) }
+    var parentUnlocked by rememberSaveable { mutableStateOf(false) }
+
+    val setupRole = pendingRole ?: role?.takeIf { !settings.hasParentPin() }
+    when {
+        setupRole != null -> CreatePinScreen(
+            role = setupRole,
+            onCreated = { pin ->
+                settings.setParentPin(pin)
+                settings.role = setupRole
+                role = setupRole
+                pendingRole = null
+                parentUnlocked = true
+            },
+            onCancel = { pendingRole = null; settings.role = null; role = null },
+        )
+        role == null -> RoleSelection { pendingRole = it }
+        role == Role.PARENT && !parentUnlocked -> UnlockScreen(
+            title = "Introdu PIN-ul",
+            subtitle = "Raportul despre copilul tău e protejat cu PIN-ul tău.",
+            attempts = container.pinAttempts,
+            check = settings::checkParentPin,
+            onUnlocked = { parentUnlocked = true },
+        )
+        role == Role.PARENT -> ParentHome(container)
+        else -> ChildFlow(container, onReset = { settings.reset(); role = null; parentUnlocked = false })
+    }
+}
+
+@Composable
+private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
+    var screen by rememberSaveable { mutableStateOf(ChildScreen.HOME) }
+    when (screen) {
+        ChildScreen.HOME -> ChildHome(container, onParentSettings = { screen = ChildScreen.UNLOCK })
+        ChildScreen.UNLOCK -> UnlockScreen(
+            title = "PIN-ul părintelui",
+            subtitle = "Setările Warren de pe acest telefon se schimbă doar cu PIN-ul părintelui.",
+            attempts = container.pinAttempts,
+            check = container.settings::checkParentPin,
+            onUnlocked = { screen = ChildScreen.SETTINGS },
+            onCancel = { screen = ChildScreen.HOME },
+        )
+        ChildScreen.SETTINGS -> ParentSettingsScreen(onReset = onReset, onBack = { screen = ChildScreen.HOME })
+    }
+}
+
+private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
+
+@Composable
+private fun ParentHome(container: AppContainer) {
+    val scope = rememberCoroutineScope()
+    var report by remember { mutableStateOf<ParentReport?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    ParentHomeScreen(
+        report = report,
+        loading = loading,
+        onLoadDemo = {
+            loading = true
+            scope.launch {
+                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                loading = false
+            }
+        },
+        onClear = { report = null },
+    )
+}
+
+@Composable
+private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
     // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
@@ -63,10 +137,17 @@ private fun ChildHome() {
         enabled = CollectorStatus.isEnabled(context)
         onPauseOrDispose { }
     }
-    ChildHomeScreen(collectorEnabled = enabled, onEnableCollector = { CollectorStatus.openSettings(context) })
+    ChildHomeScreen(
+        collectorEnabled = enabled,
+        onEnableCollector = { CollectorStatus.openSettings(context) },
+        onSimulateSevereSignal = if (BuildConfig.DEBUG) {
+            { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
+        } else null,
+        onParentSettings = onParentSettings,
+    )
 }
 
-/** Alegerea rolului, o singură dată, la prima pornire. TODO: PIN-ul părintelui și asocierea prin QR. */
+/** Alegerea rolului, o singură dată, la prima pornire. TODO: asocierea prin QR. */
 @Composable
 private fun RoleSelection(onChosen: (Role) -> Unit) {
     Column(

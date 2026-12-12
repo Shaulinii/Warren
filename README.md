@@ -78,20 +78,20 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`app`](app/) | leagă modulele, navigația | schelet |
 | [`core/model`](core/model/) | contractele: tipuri de date și interfețe | ✅ |
 | [`core/data`](core/data/) | stocarea locală și setările | ✅ |
-| [`core/crypto`](core/crypto/) | criptarea end-to-end | de implementat |
+| [`core/crypto`](core/crypto/) | criptarea end-to-end | ✅ |
 | [`core/ui`](core/ui/) | tema și componentele comune | ✅ |
 | [`collector/service`](collector/) | serviciul de accesibilitate | ✅ |
 | [`collector/common`](collector/common/) | unealta comună de extragere pentru parsere | ✅ |
 | [`collector/tiktok`](collector/tiktok/) | parserul TikTok | ✅ |
 | [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | ✅ |
 | [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | ✅ |
-| [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | de implementat |
-| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | parțial |
+| [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | ✅ |
+| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | ✅ |
 | [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
-| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | de implementat |
+| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | ✅ |
 | [`feature/pairing`](feature/pairing/) | asocierea prin QR | de implementat |
-| [`feature/parent`](feature/parent/) | ecranele părintelui | de implementat |
-| [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | parțial |
+| [`feature/parent`](feature/parent/) | ecranele părintelui | ✅ pe date demo |
+| [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | ✅ ecranul de criză |
 | [`server/relay`](server/relay/) | serverul-releu | planificat |
 | [`browser-extension`](browser-extension/) | extensia de browser | planificat |
 
