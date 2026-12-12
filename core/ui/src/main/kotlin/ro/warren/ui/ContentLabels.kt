@@ -14,6 +14,8 @@ val Topic.label: String
         Topic.FASHION_BEAUTY -> "Modă și machiaj"
         Topic.FOOD -> "Mâncare"
         Topic.FITNESS -> "Fitness"
+        Topic.TRAVEL_NATURE -> "Călătorii și natură"
+        Topic.ANIMALS -> "Animale"
         Topic.LIFESTYLE -> "Viața de zi cu zi"
         Topic.OTHER -> "Altele"
     }
