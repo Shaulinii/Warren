@@ -1,62 +1,103 @@
 package ro.warren.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-/** Culorile Warren. Le schimbăm doar aici. */
+/**
+ * Culorile Warren, din identitatea vizuală cu Kit: pale, calme, fără roșu aprins.
+ * Le schimbăm doar aici.
+ */
 object WarrenColors {
-    val Green = Color(0xFF2E6B4F)
-    val GreenLight = Color(0xFF8FC9A9)
-    val Sand = Color(0xFFF6F1E7)
-    val Ink = Color(0xFF1D2521)
-    val Alert = Color(0xFFB3261E)
-    val SandDark = Color(0xFFEDE5D6)
-    val GreenPale = Color(0xFFD6EADF)
-    val AlertPale = Color(0xFFF8DEDA)
+    /** Fundalul de bază. */
+    val Oat = Color(0xFFF7F1E6)
+    val OatDark = Color(0xFFEFE7D8)
+    val Cream = Color(0xFFFBF7EF)
+    /** Titluri, butoane principale. */
+    val Forest = Color(0xFF2F5D4A)
+    val Sage = Color(0xFF8FC1A3)
+    val SageDeep = Color(0xFF5E9E7A)
+    val SagePale = Color(0xFFE3EFE6)
+    val Butter = Color(0xFFF3E2A9)
+    /** Textul obișnuit. */
+    val Ink = Color(0xFF2B3330)
+    val InkSoft = Color(0xFF4A5450)
+    /** Atenție blândă: fundal corai pal, text închis. */
+    val CoralPale = Color(0xFFF8E1D5)
+    val CoralInk = Color(0xFF8A3B30)
+    /** În loc de roșu: teracotă, lizibilă pe fundalul deschis. */
+    val Terracotta = Color(0xFFA8473A)
+
+    // Kit
+    val Fur = Color(0xFFD3E0EB)
+    val FurShade = Color(0xFFB9C5CF)
+    val Peach = Color(0xFFF4C9B4)
+    val Blush = Color(0xFFF2B6A4)
+    val Nose = Color(0xFFE59484)
+    val Tongue = Color(0xFFEE9F93)
 }
 
 private val Light = lightColorScheme(
-    primary = WarrenColors.Green,
-    background = WarrenColors.Sand,
-    surface = WarrenColors.Sand,
+    primary = WarrenColors.Forest,
+    onPrimary = WarrenColors.Cream,
+    primaryContainer = WarrenColors.SagePale,
+    onPrimaryContainer = WarrenColors.Forest,
+    secondary = WarrenColors.SageDeep,
+    onSecondary = Color.White,
+    secondaryContainer = WarrenColors.SagePale,
+    onSecondaryContainer = WarrenColors.Ink,
+    tertiaryContainer = WarrenColors.Butter,
+    onTertiaryContainer = WarrenColors.Ink,
+    background = WarrenColors.Oat,
+    surface = WarrenColors.Oat,
     onBackground = WarrenColors.Ink,
     onSurface = WarrenColors.Ink,
-    error = WarrenColors.Alert,
-    errorContainer = WarrenColors.AlertPale,
-    onErrorContainer = Color(0xFF5C1410),
-    secondaryContainer = WarrenColors.GreenPale,
-    onSecondaryContainer = WarrenColors.Ink,
-    surfaceContainer = WarrenColors.SandDark,
-    surfaceVariant = WarrenColors.SandDark,
-    onSurfaceVariant = Color(0xFF55605A),
+    surfaceContainer = WarrenColors.OatDark,
+    surfaceVariant = WarrenColors.OatDark,
+    onSurfaceVariant = WarrenColors.InkSoft,
+    outline = Color(0xFF8C948F),
+    error = WarrenColors.Terracotta,
+    onError = Color.White,
+    errorContainer = WarrenColors.CoralPale,
+    onErrorContainer = WarrenColors.CoralInk,
 )
 
 private val Dark = darkColorScheme(
-    primary = WarrenColors.GreenLight,
+    primary = WarrenColors.Sage,
     onPrimary = Color(0xFF0B3321),
-    background = Color(0xFF131917),
-    surface = Color(0xFF131917),
-    onBackground = Color(0xFFE3E9E5),
-    onSurface = Color(0xFFE3E9E5),
-    surfaceContainer = Color(0xFF1E2622),
-    surfaceVariant = Color(0xFF1E2622),
+    background = Color(0xFF151A19),
+    surface = Color(0xFF151A19),
+    onBackground = Color(0xFFE6EBE8),
+    onSurface = Color(0xFFE6EBE8),
+    surfaceContainer = Color(0xFF202826),
+    surfaceVariant = Color(0xFF202826),
     onSurfaceVariant = Color(0xFFAAB6AF),
     outline = Color(0xFF5E6B64),
     secondaryContainer = Color(0xFF2B4A3B),
-    onSecondaryContainer = Color(0xFFD6EADF),
-    error = Color(0xFFF2B8B5),
-    errorContainer = Color(0xFF4A1F1B),
-    onErrorContainer = Color(0xFFFFDAD5),
+    onSecondaryContainer = WarrenColors.SagePale,
+    error = Color(0xFFF0B9A8),
+    errorContainer = Color(0xFF4A2A22),
+    onErrorContainer = WarrenColors.CoralPale,
+)
+
+/** Colțuri rotunde, prietenoase. */
+private val WarrenShapes = Shapes(
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
 )
 
 @Composable
 fun WarrenTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+        shapes = WarrenShapes,
         content = content,
     )
 }

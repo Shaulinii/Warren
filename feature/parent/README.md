@@ -5,6 +5,8 @@ Interfața părintelui cu 3 ecrane, navigată din `ParentHomeScreen`:
 2. **Raportul copilului** (`ChildReportScreen`): timpul estimat pe telefon și pe aplicații, alerta de derivă, graficul de derivă, obiceiurile, subiectele și dovada criptării (`ServerViewCard`).
 3. **Sfaturi** (`ParentAdviceScreen`): pagină dedicată pentru ghidul de conversație pe categorii de risc, pașii de resetare a algoritmului și resursele de sprijin.
 
+**Kit**, iepurașul din `core:ui`, apare pe cardul de alertă (îngrijorat), pe „nimic neobișnuit” (calm) și pe copilul care n-a trimis încă date, în listă și în raport (curios). Se uită după degetul părintelui pe toate taburile.
+
 ## Ce primește
 
 `ParentHomeScreen(children: List<ParentChildProfile>, loading, onLoadDemo, onClearDemo)`. Fiecare `ParentReport` conține doar ce primește părintele prin `ParentMessage`: rezumatele zilnice, tiparul de referință și alertele. Fără textul postărilor.

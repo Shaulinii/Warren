@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ro.warren.ui.kit.Kit
+import ro.warren.ui.kit.KitMood
 
 /**
  * Ecranul Acasă al părintelui: lista copiilor conectați, orele petrecute
@@ -136,11 +138,15 @@ private fun ChildSummaryCard(
                     )
                 }
             } else {
-                Text(
-                    "Telefonul copilului nu a trimis încă activitate. După câteva clipuri vizionate sau cu datele demo, raportul apare aici.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Kit(mood = KitMood.Curious, size = 72.dp)
+                    Text(
+                        "Telefonul copilului nu a trimis încă activitate. După câteva clipuri vizionate sau cu datele demo, raportul apare aici.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (!child.isDemo) {
                     Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

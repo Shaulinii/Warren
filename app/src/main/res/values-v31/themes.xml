@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: ecranul de pornire îl arată pe Kit pe fundalul ovăz. -->
+    <style name="Theme.Warren" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/warren_oat</item>
+        <item name="android:windowSplashScreenBackground">@color/warren_oat</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+    </style>
+</resources>

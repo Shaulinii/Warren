@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ro.warren.model.RiskCategory
+import ro.warren.ui.kit.Kit
+import ro.warren.ui.kit.KitMood
 import ro.warren.ui.label
 
 /**
@@ -196,6 +198,7 @@ private fun AppUsageRow(app: AppUsage, maxMinutes: Int) {
 @Composable
 private fun EmptyChildReport(isDemo: Boolean, loading: Boolean, onLoadDemo: () -> Unit) {
     SectionCard("Încă nu avem date") {
+        Kit(mood = KitMood.Curious, size = 96.dp)
         Text("Primul raport vine după ce telefonul copilului e asociat și strânge activitate în feed.")
         if (!isDemo) {
             Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {

@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,6 +24,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import ro.warren.model.RiskCategory
+import ro.warren.ui.kit.LocalKitGaze
+import ro.warren.ui.kit.kitGazeSource
+import ro.warren.ui.kit.rememberKitGaze
 
 private enum class ParentTab { HOME, ADVICE }
 
@@ -56,55 +60,59 @@ fun ParentHomeScreen(
         tab = ParentTab.ADVICE
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            when (tab) {
-                ParentTab.HOME -> {
-                    val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
-                    if (selectedChild != null) {
-                        ChildReportScreen(
-                            child = selectedChild,
-                            loading = loading,
-                            onBack = { selectedChildId = null },
-                            onOpenAdvice = openAdvice,
-                            onLoadDemo = onLoadDemo,
-                            onClearDemo = onClearDemo,
-                        )
-                    } else {
-                        ParentChildrenScreen(
-                            children = children,
-                            loading = loading,
-                            onSelectChild = { selectedChildId = it },
-                            onLoadDemo = onLoadDemo,
-                            onClearDemo = onClearDemo,
-                        )
+    // Kit se uită după degetul părintelui pe orice tab.
+    val gaze = rememberKitGaze()
+    CompositionLocalProvider(LocalKitGaze provides gaze) {
+        Column(Modifier.fillMaxSize().kitGazeSource(gaze)) {
+            Box(Modifier.weight(1f)) {
+                when (tab) {
+                    ParentTab.HOME -> {
+                        val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
+                        if (selectedChild != null) {
+                            ChildReportScreen(
+                                child = selectedChild,
+                                loading = loading,
+                                onBack = { selectedChildId = null },
+                                onOpenAdvice = openAdvice,
+                                onLoadDemo = onLoadDemo,
+                                onClearDemo = onClearDemo,
+                            )
+                        } else {
+                            ParentChildrenScreen(
+                                children = children,
+                                loading = loading,
+                                onSelectChild = { selectedChildId = it },
+                                onLoadDemo = onLoadDemo,
+                                onClearDemo = onClearDemo,
+                            )
+                        }
                     }
-                }
 
-                ParentTab.ADVICE -> ParentAdviceScreen(
-                    children = children,
-                    selectedCategory = selectedCategory,
-                    onSelectCategory = { adviceCategoryName = it.name },
+                    ParentTab.ADVICE -> ParentAdviceScreen(
+                        children = children,
+                        selectedCategory = selectedCategory,
+                        onSelectCategory = { adviceCategoryName = it.name },
+                    )
+                }
+            }
+
+            NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
+                NavigationBarItem(
+                    selected = tab == ParentTab.HOME,
+                    onClick = {
+                        if (tab == ParentTab.HOME) selectedChildId = null
+                        tab = ParentTab.HOME
+                    },
+                    icon = { HomeIcon() },
+                    label = { Text("Acasă") },
+                )
+                NavigationBarItem(
+                    selected = tab == ParentTab.ADVICE,
+                    onClick = { tab = ParentTab.ADVICE },
+                    icon = { AdviceIcon(hasAlert = hasAnyAlert) },
+                    label = { Text("Sfaturi") },
                 )
             }
-        }
-
-        NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
-            NavigationBarItem(
-                selected = tab == ParentTab.HOME,
-                onClick = {
-                    if (tab == ParentTab.HOME) selectedChildId = null
-                    tab = ParentTab.HOME
-                },
-                icon = { HomeIcon() },
-                label = { Text("Acasă") },
-            )
-            NavigationBarItem(
-                selected = tab == ParentTab.ADVICE,
-                onClick = { tab = ParentTab.ADVICE },
-                icon = { AdviceIcon(hasAlert = hasAnyAlert) },
-                label = { Text("Sfaturi") },
-            )
         }
     }
 }
