@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +39,11 @@ import ro.warren.ui.kit.KitMood
 internal fun ParentChildrenScreen(
     children: List<ParentChildProfile>,
     loading: Boolean,
+    greeting: String,
     onSelectChild: (String) -> Unit,
-    onLoadDemo: () -> Unit,
+    onLoadDemo: (String) -> Unit,
     onClearDemo: (() -> Unit)?,
+    onAddChild: () -> Unit,
 ) {
     Column(
         Modifier
@@ -49,7 +52,10 @@ internal fun ParentChildrenScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Copiii tăi", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            if (greeting.isBlank()) "Copiii tăi" else "Bună, $greeting! Copiii tăi",
+            style = MaterialTheme.typography.headlineMedium,
+        )
         Text(
             "Apasă pe un copil pentru raportul complet.",
             style = MaterialTheme.typography.bodyMedium,
@@ -61,8 +67,12 @@ internal fun ParentChildrenScreen(
                 child = child,
                 loading = loading,
                 onClick = { onSelectChild(child.id) },
-                onLoadDemo = onLoadDemo,
+                onLoadDemo = { onLoadDemo(child.id) },
             )
+        }
+
+        OutlinedButton(onClick = onAddChild, modifier = Modifier.fillMaxWidth()) {
+            Text("＋ Adaugă un copil")
         }
 
         if (onClearDemo != null) {

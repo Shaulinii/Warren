@@ -8,6 +8,7 @@ import java.time.LocalDate
 
 import ro.warren.model.DailySummary
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,10 +37,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildHomeScreen
 import ro.warren.feature.child.ParentSettingsScreen
-import ro.warren.feature.parent.ParentChildProfile
-import ro.warren.feature.parent.ParentHomeScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import ro.warren.feature.parent.ParentReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -54,6 +52,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as WarrenApplication).container
+        openChildFrom(intent)
         setContent {
             WarrenTheme {
                 Scaffold { padding ->
@@ -61,6 +60,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openChildFrom(intent)
+    }
+
+    /** Apăsarea pe o notificare deschide raportul copilului ei (după PIN). */
+    private fun openChildFrom(intent: Intent?) {
+        val pairId = intent?.getStringExtra(ParentNotifier.EXTRA_CHILD) ?: return
+        (application as WarrenApplication).container.parentHub.requestedChild.value = pairId
     }
 }
 
@@ -109,7 +119,15 @@ private fun WarrenNavigation(container: AppContainer) {
             onUnlocked = { parentUnlocked = true },
         )
         !paired -> PairingFlow(role!!, container) { paired = true }
-        role == Role.PARENT -> ParentHome(container)
+        role == Role.PARENT -> ParentHome(
+            container,
+            onReset = {
+                container.parentHub.clear()
+                container.ai.setEnabled(false)
+                settings.reset()
+                role = null; parentUnlocked = false; paired = false
+            },
+        )
         else -> ChildFlow(
             container,
             onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
@@ -147,36 +165,6 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
 }
 
 private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
-
-@Composable
-private fun ParentHome(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    // Raportul real, venit prin releu de la telefonul copilului.
-    val live by remember { container.liveParentReports() }.collectAsState(initial = null)
-    var report by remember { mutableStateOf<ParentReport?>(null) }
-    var exampleReport by remember { mutableStateOf<ParentReport?>(null) }
-    var loading by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        exampleReport = withContext(Dispatchers.Default) { container.buildExampleChildReport() }
-    }
-    val connectedSubtitle = if (report != null) "Mod demo · 14 zile" else "Telefon conectat prin QR"
-    val children = listOf(
-        ParentChildProfile("connected", "Copilul conectat", connectedSubtitle, report ?: live, isDemo = false),
-        ParentChildProfile("example", "Mara", "Profil exemplu · demo", exampleReport, isDemo = true),
-    )
-    ParentHomeScreen(
-        children = children,
-        loading = loading,
-        onLoadDemo = {
-            loading = true
-            scope.launch {
-                report = withContext(Dispatchers.Default) { container.buildDemoReport() }
-                loading = false
-            }
-        },
-        onClearDemo = if (report != null) { { report = null } } else null,
-    )
-}
 
 @Composable
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {

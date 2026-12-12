@@ -19,9 +19,9 @@ import ro.warren.transport.ParentMessageCodec
 /**
  * Pe telefonul părintelui: plicurile de la releu → decriptate cu cheia privată (care nu pleacă
  * de pe telefon) → raportul afișat. Fiecare raport zilnic nou îl înlocuiește pe cel vechi.
+ * Un flux pe copil, după perechea lui ([pairId]). Cheia părintelui e aceeași pentru toți copiii.
  */
-internal fun AppContainer.liveParentReports(): Flow<ParentReport> {
-    val pairId = settings.pairId ?: return emptyFlow()
+internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> {
     val publicKey = settings.ownPublicKey?.let(WarrenKeys::decodePublic) ?: return emptyFlow()
     val privateKey = settings.ownPrivateKey?.let(WarrenKeys::decodePrivate) ?: return emptyFlow()
     val cipher = EciesCipher(publicKey, privateKey, pairId = pairId)

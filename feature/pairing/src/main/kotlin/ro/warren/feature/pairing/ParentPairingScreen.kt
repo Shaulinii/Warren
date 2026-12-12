@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 fun ParentPairingScreen(
     payload: PairingPayload,
     onManualConfirm: (() -> Unit)? = null,
+    childName: String? = null,
+    onCancel: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -35,7 +37,7 @@ fun ParentPairingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Asociază telefonul copilului",
+            text = childName?.let { "Asociază telefonul lui $it" } ?: "Asociază telefonul copilului",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
@@ -55,6 +57,9 @@ fun ParentPairingScreen(
         }
         if (onManualConfirm != null) {
             TextButton(onClick = onManualConfirm) { Text("Confirmă manual") }
+        }
+        if (onCancel != null) {
+            TextButton(onClick = onCancel) { Text("Anulează") }
         }
     }
 }
