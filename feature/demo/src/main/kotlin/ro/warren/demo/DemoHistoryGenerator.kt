@@ -47,7 +47,8 @@ class DemoHistoryGenerator(
             List(count) { i ->
                 val pool = if (i < riskCount) riskPosts else DemoContent.normal
                 uniqueItem(pool, date, random, used)
-            }.shuffled(random).sortedBy { it.seenAtMillis }
+            }.shuffled(random).map { it.withHabits(date, lateNightShare = share * LATE_NIGHT_PER_RISK) }
+                .sortedBy { it.seenAtMillis }
         }
     }
 
@@ -86,7 +87,31 @@ class DemoHistoryGenerator(
         return date.atTime(time).atZone(zone).toInstant().toEpochMilli()
     }
 
+    /**
+     * Platforma și ora târzie se aleg din amprenta postării, nu din [Random], ca istoricul
+     * (deci și ziua alertei) să rămână exact același ca înainte de statisticile noi.
+     * Cu cât feed-ul alunecă mai mult, cu atât copilul se uită mai des după ora 22.
+     */
+    private fun ContentItem.withHabits(date: LocalDate, lateNightShare: Double): ContentItem {
+        val bucket = Math.floorMod(fingerprint.hashCode(), 100)
+        val platform = when {
+            bucket < 60 -> Platform.TIKTOK
+            bucket < 85 -> Platform.YOUTUBE
+            else -> Platform.INSTAGRAM
+        }
+        val late = Math.floorMod(fingerprint.hashCode() / 100, 100) < lateNightShare * 100
+        val seenAt = if (!late) seenAtMillis else {
+            // Între 22:00 și 23:59, ca postarea să rămână în aceeași zi.
+            val minute = Math.floorMod(fingerprint.hashCode() / 10_000, 120).toLong()
+            date.atTime(22, 0).plusMinutes(minute).atZone(zone).toInstant().toEpochMilli()
+        }
+        return copy(platform = platform, seenAtMillis = seenAt)
+    }
+
     companion object {
+        /** Partea de postări văzute noaptea, raportată la partea de conținut de risc din zi. */
+        private const val LATE_NIGHT_PER_RISK = 0.7
+
         /**
          * 14 zile: 5 zile normale (tiparul), apoi alunecare treptată.
          * Cu pragurile implicite, alerta apare în ziua 10.

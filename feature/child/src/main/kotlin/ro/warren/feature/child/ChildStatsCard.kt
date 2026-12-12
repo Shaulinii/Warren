@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.ChildVisibility
 import ro.warren.model.DailySummary
+import ro.warren.model.Platform
 import ro.warren.model.RiskCategory
 import ro.warren.model.Topic
+import ro.warren.ui.label
 import kotlin.math.roundToInt
 
 /** Peste această parte din feed, o categorie de risc primește o sugestie. */
@@ -30,6 +32,7 @@ private const val SUGGESTION_THRESHOLD = 0.10
  * Ce vede copilul din propriul feed, după cât a ales părintele ([ChildVisibility]):
  * FULL arată categoriile cu procente, PARTIAL doar sugestia, MINIMAL nimic.
  * Nu arată alerte și nu compară cu „normalul”: e o oglindă, nu un avertisment.
+ * Sugestia nu laudă și nu încurajează derularea, vezi [suggestion].
  */
 @Composable
 fun ChildStatsCard(summaries: List<DailySummary>, visibility: ChildVisibility) {
@@ -51,6 +54,17 @@ fun ChildStatsCard(summaries: List<DailySummary>, visibility: ChildVisibility) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                val platforms = Platform.entries
+                    .map { p -> p to summaries.sumOf { it.platformCounts[p] ?: 0 } }
+                    .filter { it.second > 0 }
+                    .sortedByDescending { it.second }
+                if (platforms.isNotEmpty()) {
+                    Text(
+                        platforms.joinToString(" · ") { (p, n) -> "${p.label} $n" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 val rows = (risks.map { it.first.childLabel to it.second } +
                     summaries.flatMap { it.topicCounts.keys }.distinct().filter { it != Topic.OTHER }
                         .map { t -> t.childLabel to summaries.sumOf { it.topicCounts[t] ?: 0 }.toDouble() / total })
@@ -61,7 +75,7 @@ fun ChildStatsCard(summaries: List<DailySummary>, visibility: ChildVisibility) {
                 rows.forEach { (label, share) -> ShareRow(label, share, max) }
             }
             Text(
-                topRisk?.suggestion() ?: "Feed-ul tău arată echilibrat. Continuă tot așa.",
+                suggestion(today = summaries.maxByOrNull { it.date }, riskHint = topRisk?.suggestion()),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

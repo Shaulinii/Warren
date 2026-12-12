@@ -76,6 +76,7 @@ private fun Report(report: ParentReport) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    HabitsCard(ViewingHabits.from(report.summaries))
     TopicsCard(report.summaries)
     report.serverView?.let { ServerViewCard(it) }
     Text(

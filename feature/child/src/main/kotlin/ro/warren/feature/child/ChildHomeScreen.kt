@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.ChildVisibility
+import ro.warren.model.ClassifiedItem
 import ro.warren.model.DailySummary
 
 /**
@@ -42,23 +43,26 @@ fun ChildHomeScreen(
     stats: List<DailySummary> = emptyList(),
     /** Cât vede copilul din propriul raport. Alege părintele. */
     visibility: ChildVisibility = ChildVisibility.MINIMAL,
+    /** Doar pentru prezentare: ultimele postări citite. `null` ascunde lista. */
+    recentPosts: List<ClassifiedItem>? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Warren rulează pe acest telefon", style = MaterialTheme.typography.headlineMedium)
+        if (!collectorEnabled) CollectorOffCard(onEnableCollector)
+        Text(
+            if (collectorEnabled) "Warren rulează pe acest telefon" else "Warren e instalat, dar nu citește nimic",
+            style = MaterialTheme.typography.headlineMedium,
+        )
         Text(
             "Warren citește doar textul postărilor din TikTok, YouTube și Instagram. Nu face capturi de ecran " +
                 "și nu citește mesaje. Postările nu pleacă de pe telefonul tău: părintele primește doar categorii și procente, criptate.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        if (collectorEnabled) {
-            Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
-        } else {
-            Button(onClick = onEnableCollector) { Text("Pornește Warren în setările de accesibilitate") }
-        }
+        if (collectorEnabled) Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
         ChildStatsCard(stats, visibility)
+        recentPosts?.let { RecentPostsCard(it) }
         if (onSendReport != null) {
             OutlinedButton(onClick = onSendReport) { Text("Trimite raportul acum") }
             if (reportStatus != null) {

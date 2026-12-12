@@ -118,8 +118,11 @@ private fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
             onCancel = { screen = ChildScreen.HOME },
         )
         ChildScreen.SETTINGS -> {
+            val context = LocalContext.current
             var visibility by remember { mutableStateOf(container.settings.visibility) }
             ParentSettingsScreen(
+                collectorEnabled = rememberCollectorEnabled(),
+                onEnableCollector = { CollectorStatus.openSettings(context) },
                 onReset = onReset,
                 onBack = { screen = ChildScreen.HOME },
                 visibility = visibility,
@@ -156,7 +159,9 @@ private fun ParentHome(container: AppContainer) {
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    val enabled = rememberCollectorEnabled()
+    val recentPosts = remember { container.repository.recent(5) }
+    val recent by recentPosts.collectAsState(initial = emptyList())
     var reportStatus by remember { mutableStateOf<String?>(null) }
     // Raportul propriu al copilului: citit din baza locală, reîmprospătat cât timp ecranul e deschis.
     var stats by remember { mutableStateOf(emptyList<DailySummary>()) }
@@ -166,11 +171,6 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             stats = runCatching { container.repository.dailySummaries(today.minusDays(6), today) }.getOrDefault(stats)
             delay(3_000)
         }
-    }
-    // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
-    LifecycleResumeEffect(Unit) {
-        enabled = CollectorStatus.isEnabled(context)
-        onPauseOrDispose { }
     }
     ChildHomeScreen(
         collectorEnabled = enabled,
@@ -223,7 +223,24 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
         } else null,
         stats = stats,
         visibility = container.settings.visibility,
+        recentPosts = if (BuildConfig.DEBUG) recent else null,
     )
+}
+
+/**
+ * Colectarea merge doar dacă Warren e bifat în setările de accesibilitate ȘI serviciul rulează.
+ * Setarea se verifică din nou la întoarcerea din setări; starea serviciului vine live.
+ */
+@Composable
+private fun rememberCollectorEnabled(): Boolean {
+    val context = LocalContext.current
+    var listed by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    LifecycleResumeEffect(Unit) {
+        listed = CollectorStatus.isEnabled(context)
+        onPauseOrDispose { }
+    }
+    val running by CollectorStatus.running.collectAsState()
+    return listed && running
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. */

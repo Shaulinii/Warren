@@ -49,12 +49,42 @@ class Term(raw: String) {
     }
 }
 
+/**
+ * Un cod din emoji-uri sau simboluri, căutat în textul brut (normalizarea le șterge).
+ *
+ * Un emoji singur e adesea nevinovat (❄️ iarna, 🍄 într-o rețetă), așa că un cod cere
+ * cel puțin [minDistinct] emoji-uri diferite din [emoji] și, dacă e dat, pe toate din [requires].
+ * O secvență ca „⭐🪽” se scrie ca un singur element: se caută lipită, fără spații.
+ */
+class EmojiCode(
+    val label: String,
+    emoji: Set<String>,
+    private val minDistinct: Int = 2,
+    requires: Set<String> = emptySet(),
+) {
+    private val emoji = emoji.map(::compact).toSet()
+    private val requires = requires.map(::compact).toSet()
+
+    fun matches(compactText: String): Boolean =
+        requires.all { it in compactText } && emoji.count { it in compactText } >= minDistinct
+
+    companion object {
+        private val ignored = Regex("[\\s\uFE0E\uFE0F]+")
+
+        /** Textul fără spații și fără selectorii de variantă (❄️ și ❄ sunt același emoji). */
+        fun compact(text: String): String = text.replace(ignored, "")
+    }
+}
+
 /** Regulile unei categorii de risc. */
 class RiskRules(
     val category: RiskCategory,
     val terms: List<Term>,
     /** Tipare pe textul normalizat, pentru ce nu se poate scrie ca listă (de exemplu cifre). */
     val patterns: List<Regex> = emptyList(),
+    /** Termeni căutați doar în hashtag-uri: „420” e cod ca #420, dar nu în „420 de lei”. */
+    val hashtagTerms: List<Term> = emptyList(),
+    val emojiCodes: List<EmojiCode> = emptyList(),
 )
 
 /** Toate listele de cuvinte ale clasificatorului. */

@@ -34,6 +34,11 @@ internal object ConversationGuide {
         RiskCategory.SUBSTANCES to listOf(
             "Vorbiți despre ce e real și ce e reclamă în clipurile cu alcool, vape sau droguri.",
         ),
+        RiskCategory.EXTREMISM to listOf(
+            "Întreabă-l ce înseamnă pentru el simbolurile sau glumele din clipuri. Mulți copii le preiau fără să le știe sensul.",
+            "Nu-l ridiculiza și nu-l acuza: grupurile extremiste caută tocmai copii care se simt neînțeleși acasă.",
+            "Dacă vezi amenințări concrete sau recrutare, poți semnala la Poliția Română sau la Salvați Copiii (oradenet.ro).",
+        ),
         RiskCategory.SELF_HARM to listOf(
             "Întreabă-l direct și calm cum se simte. Întrebarea nu îi dă idei, îi arată că poate vorbi cu tine.",
             "Telefonul Copilului: 116 111, gratuit. În caz de pericol imediat: 112.",
