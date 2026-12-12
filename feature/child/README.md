@@ -7,7 +7,7 @@
   - butoanele pentru Telefonul Copilului (116 111) și 112. Deschid aplicația de telefon cu numărul completat, fără să sune singure și fără permisiuni;
   - „Sunt bine, închide”, care îl întoarce pe copil unde era.
 - Raportul propriu și sugestiile de reechilibrare, după `ChildVisibility`. **De implementat.**
-- Setările blocate cu PIN-ul părintelui. **De implementat.**
+- Setările blocate cu PIN-ul părintelui (`ParentSettingsScreen`): se deschid doar după PIN și permit resetarea. Vizibilitatea e încă de făcut.
 
 ## Cum ajunge un semnal grav la ecranul de criză
 

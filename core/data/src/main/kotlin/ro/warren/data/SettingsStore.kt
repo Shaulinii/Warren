@@ -30,6 +30,9 @@ class SettingsStore(context: Context) {
 
     fun checkParentPin(pin: String): Boolean = prefs.getString(KEY_PIN, null) == hash(pin)
 
+    /** Șterge tot: rolul, PIN-ul, vârsta, vizibilitatea. Telefonul se configurează din nou. */
+    fun reset() = prefs.edit().clear().apply()
+
     private fun hash(pin: String): String =
         MessageDigest.getInstance("SHA-256").digest("warren:$pin".toByteArray())
             .joinToString("") { "%02x".format(it) }
