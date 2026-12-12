@@ -1,6 +1,6 @@
 # feature:child: aplicația copilului
 
-- `ChildHomeScreen` arată că Warren rulează și pornește serviciul de accesibilitate. **Funcțional.** În build-ul de debug are și butonul „Demo: simulează un semnal grav”.
+- `ChildHomeScreen` arată că Warren rulează și pornește serviciul de accesibilitate. **Funcțional.** În build-ul de debug are și butoanele „Demo: adaugă 14 zile de istoric” (istoric simulat cu derivă, trimis prin releu) și „Demo: simulează un semnal grav”. „Trimite raportul acum” trimite raportul criptat spre părinte.
 - `CrisisScreen` e ecranul de criză. **Funcțional.** Apare la semnale grave, indiferent de setări, și conține:
   - un mesaj care nu acuză și nu spune că a fost urmărit;
   - un cerc de respirație (`BreathingCircle`, 4 secunde inspiră, 4 secunde expiră);

@@ -31,6 +31,8 @@ fun ChildHomeScreen(
     onSendReport: (() -> Unit)? = null,
     /** Ce s-a întâmplat la ultima trimitere, afișat sub buton. */
     reportStatus: String? = null,
+    /** Doar pentru prezentare: adaugă 14 zile de istoric simulat și trimite raportul. `null` îl ascunde. */
+    onLoadDemoHistory: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -52,6 +54,9 @@ fun ChildHomeScreen(
             if (reportStatus != null) {
                 Text(reportStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (onLoadDemoHistory != null) {
+            OutlinedButton(onClick = onLoadDemoHistory) { Text("Demo: adaugă 14 zile de istoric") }
         }
         if (onSimulateSevereSignal != null) {
             OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }
