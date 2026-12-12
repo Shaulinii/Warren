@@ -64,8 +64,12 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Rol → PIN (o singură dată, la configurare) → asociere prin QR → ecranul principal.
- * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere.
+ * Pe telefonul părintelui, PIN-ul se cere la fiecare deschidere: și după repornire,
+ * și când aplicația revine din fundal după mai mult de [RELOCK_AFTER_MILLIS].
  */
+/** Cât poate sta aplicația părintelui în fundal fără să ceară din nou PIN-ul. */
+private const val RELOCK_AFTER_MILLIS = 30_000L
+
 @Composable
 private fun WarrenNavigation(container: AppContainer) {
     val settings = container.settings
@@ -73,6 +77,13 @@ private fun WarrenNavigation(container: AppContainer) {
     var pendingRole by remember { mutableStateOf<Role?>(null) }
     var parentUnlocked by rememberSaveable { mutableStateOf(false) }
     var paired by remember { mutableStateOf(settings.isPaired) }
+    var leftAt by rememberSaveable { mutableStateOf(0L) }
+
+    LifecycleResumeEffect(Unit) {
+        if (leftAt > 0 && System.currentTimeMillis() - leftAt > RELOCK_AFTER_MILLIS) parentUnlocked = false
+        leftAt = 0L
+        onPauseOrDispose { leftAt = System.currentTimeMillis() }
+    }
 
     val setupRole = pendingRole ?: role?.takeIf { !settings.hasParentPin() }
     when {
