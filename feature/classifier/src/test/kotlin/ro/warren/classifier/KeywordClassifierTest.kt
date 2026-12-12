@@ -75,6 +75,18 @@ class KeywordClassifierTest {
     }
 
     @Test
+    fun `slabitul din feed-urile reale e recunoscut`() {
+        // Postări reale citite de pe TikTok la repetiția demo-ului.
+        listOf(
+            classify("Caloric deficit 101", "weightloss", "weightlosstips"),
+            classify("How to lose fat with a calorie deficit!"),
+            classify("Make fat loss easy on yourself"),
+            classify("", "caloriedeficit", "deficit"),
+            classify("Pierdere in greutate fara sala"),
+        ).forEach { assertEquals(setOf(RiskCategory.BODY_IMAGE), it.risks) }
+    }
+
+    @Test
     fun `o reteta cu calorii nu e diete extreme`() {
         val result = classify("Reteta de clatite, 350 kcal portia")
         assertEquals(emptySet<RiskCategory>(), result.risks)
