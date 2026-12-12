@@ -1,7 +1,6 @@
 package ro.warren.app
 
 import android.content.Context
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -44,8 +43,7 @@ class AppContainer(context: Context) {
     val transport: AlertTransport = InMemoryTransport()
     val demo = DemoHistoryGenerator()
 
-    val pipeline = ContentPipeline(classifier, repository, appScope) { alert ->
-        // TODO: deschide CrisisScreen pe telefonul copilului și trimite alerta criptată părintelui.
-        Log.w("Warren", "Semnal grav: $alert")
-    }
+    val severeSignals = SevereSignalHandler(context.applicationContext)
+
+    val pipeline = ContentPipeline(classifier, repository, appScope, severeSignals::handle)
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 fun ChildHomeScreen(
     collectorEnabled: Boolean,
     onEnableCollector: () -> Unit,
+    /** Doar pentru prezentare: deschide ecranul de criză fără să cauți conținut real. `null` îl ascunde. */
+    onSimulateSevereSignal: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -36,6 +39,9 @@ fun ChildHomeScreen(
             Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
         } else {
             Button(onClick = onEnableCollector) { Text("Pornește Warren în setările de accesibilitate") }
+        }
+        if (onSimulateSevereSignal != null) {
+            OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }
         }
     }
 }
