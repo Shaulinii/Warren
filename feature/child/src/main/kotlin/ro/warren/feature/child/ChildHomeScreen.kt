@@ -27,6 +27,10 @@ fun ChildHomeScreen(
     onSimulateSevereSignal: (() -> Unit)? = null,
     /** Deschide setările, după PIN-ul părintelui. */
     onParentSettings: (() -> Unit)? = null,
+    /** Trimite acum raportul (categorii și cifre, criptat) spre părinte. `null` ascunde butonul. */
+    onSendReport: (() -> Unit)? = null,
+    /** Ce s-a întâmplat la ultima trimitere, afișat sub buton. */
+    reportStatus: String? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -34,14 +38,20 @@ fun ChildHomeScreen(
     ) {
         Text("Warren rulează pe acest telefon", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Warren citește doar textul postărilor din TikTok și YouTube. Nu face capturi de ecran, " +
-                "nu citește mesaje, iar datele nu pleacă de pe telefonul tău.",
+            "Warren citește doar textul postărilor din TikTok, YouTube și Instagram. Nu face capturi de ecran " +
+                "și nu citește mesaje. Postările nu pleacă de pe telefonul tău: părintele primește doar categorii și procente, criptate.",
             style = MaterialTheme.typography.bodyLarge,
         )
         if (collectorEnabled) {
             Text("Colectarea este pornită.", color = MaterialTheme.colorScheme.primary)
         } else {
             Button(onClick = onEnableCollector) { Text("Pornește Warren în setările de accesibilitate") }
+        }
+        if (onSendReport != null) {
+            OutlinedButton(onClick = onSendReport) { Text("Trimite raportul acum") }
+            if (reportStatus != null) {
+                Text(reportStatus, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (onSimulateSevereSignal != null) {
             OutlinedButton(onClick = onSimulateSevereSignal) { Text("Demo: simulează un semnal grav") }

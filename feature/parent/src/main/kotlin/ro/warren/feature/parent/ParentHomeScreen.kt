@@ -30,19 +30,23 @@ fun ParentHomeScreen(
     report: ParentReport?,
     loading: Boolean,
     onLoadDemo: () -> Unit,
-    onClear: () -> Unit,
+    /** Șterge raportul demo. `null` când raportul afișat e cel real, venit de la copil. */
+    onClear: (() -> Unit)?,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Feed-ul copilului tău", style = MaterialTheme.typography.headlineMedium)
+        report?.severeSignals?.lastOrNull()?.let { SevereSignalCard(it) }
         if (report == null || report.summaries.isEmpty()) {
             EmptyState(loading, onLoadDemo)
         } else {
             Report(report)
-            TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Șterge datele demo")
+            if (onClear != null) {
+                TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Șterge datele demo")
+                }
             }
         }
     }

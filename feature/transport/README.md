@@ -4,4 +4,4 @@ Implementează `AlertTransport`: mută plicuri criptate (`EncryptedEnvelope`) î
 
 - `ParentMessageCodec` transformă un `ParentMessage` în octeți și înapoi, înainte de criptare. **Funcțional**, cu teste.
 - `InMemoryTransport` funcționează doar în același proces. **Funcțional.** Demo-ul îl folosește ca să treacă raportul criptat de la „copil” la „părinte” pe același telefon.
-- `RelayTransport` va trece prin [server/relay](../../server/relay/README.md). **Planificat.**
+- `RelayTransport` trece prin [server/relay](../../server/relay/README.md): `send` face POST, `receive` întreabă releul la 2 secunde, `announceJoined`/`isJoined` anunță scanarea codului QR. Cererile HTTP stau în spatele `RelayHttp`, ca testele să ruleze fără rețea. **Funcțional**, cu teste.

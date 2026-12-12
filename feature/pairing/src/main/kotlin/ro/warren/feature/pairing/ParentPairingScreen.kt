@@ -2,23 +2,30 @@ package ro.warren.feature.pairing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Ecranul de asociere pe telefonul părintelui: afișează codul QR și așteaptă confirmarea. */
+/**
+ * Ecranul de asociere pe telefonul părintelui: afișează codul QR și așteaptă telefonul copilului.
+ *
+ * Confirmarea e automată: `app` întreabă releul dacă s-a scanat codul și trece mai departe singur.
+ * [onManualConfirm] e o ieșire de rezervă (de exemplu, fără releu). `null` o ascunde.
+ */
 @Composable
 fun ParentPairingScreen(
     payload: PairingPayload,
-    onDone: () -> Unit,
+    onManualConfirm: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -38,17 +45,16 @@ fun ParentPairingScreen(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Copilul a scanat codul")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(
+                text = "Aștept telefonul copilului…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(
-            text = "Confirmarea va deveni automată după conectarea la serverul-releu.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        if (onManualConfirm != null) {
+            TextButton(onClick = onManualConfirm) { Text("Confirmă manual") }
+        }
     }
 }

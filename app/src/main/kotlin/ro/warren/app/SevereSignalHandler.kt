@@ -15,13 +15,15 @@ class SevereSignalHandler(
     private val context: Context,
     private val cooldownMillis: Long = 10 * 60 * 1000L,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Trimite alerta criptată părintelui. Se cheamă la fiecare semnal, chiar dacă ecranul e în pauză. */
+    private val onAlert: (WarrenAlert.SevereSignal) -> Unit = {},
 ) {
     private var lastShownAt = Long.MIN_VALUE / 2
 
     @Synchronized
     fun handle(alert: WarrenAlert.SevereSignal, force: Boolean = false) {
         Log.w("Warren", "Semnal grav: ${alert.category}")
-        // TODO: trimite alerta criptată părintelui (ParentMessage.Alert → E2eCipher → AlertTransport).
+        onAlert(alert)
         if (!force && now() - lastShownAt < cooldownMillis) return
         lastShownAt = now()
         context.startActivity(CrisisActivity.intent(context))

@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,10 +118,12 @@ private enum class ChildScreen { HOME, UNLOCK, SETTINGS }
 @Composable
 private fun ParentHome(container: AppContainer) {
     val scope = rememberCoroutineScope()
+    // Raportul real, venit prin releu de la telefonul copilului.
+    val live by remember { container.liveParentReports() }.collectAsState(initial = null)
     var report by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
     ParentHomeScreen(
-        report = report,
+        report = report ?: live,
         loading = loading,
         onLoadDemo = {
             loading = true
@@ -129,14 +132,16 @@ private fun ParentHome(container: AppContainer) {
                 loading = false
             }
         },
-        onClear = { report = null },
+        onClear = if (report != null) { { report = null } } else null,
     )
 }
 
 @Composable
 private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(CollectorStatus.isEnabled(context)) }
+    var reportStatus by remember { mutableStateOf<String?>(null) }
     // Verificăm din nou când utilizatorul se întoarce din setările de accesibilitate.
     LifecycleResumeEffect(Unit) {
         enabled = CollectorStatus.isEnabled(context)
@@ -149,6 +154,19 @@ private fun ChildHome(container: AppContainer, onParentSettings: () -> Unit) {
             { container.severeSignals.handle(WarrenAlert.SevereSignal(RiskCategory.SELF_HARM, System.currentTimeMillis()), force = true) }
         } else null,
         onParentSettings = onParentSettings,
+        onSendReport = {
+            reportStatus = "Se trimite…"
+            scope.launch {
+                reportStatus = runCatching { container.sendReportToParent() }.fold(
+                    onSuccess = { sent ->
+                        if (sent == null) "Încă nu sunt postări de trimis."
+                        else "Trimis criptat: ${sent.items} postări din ${sent.days} zile, ca procente pe categorii."
+                    },
+                    onFailure = { "Releul nu răspunde. Încearcă din nou." },
+                )
+            }
+        },
+        reportStatus = reportStatus,
     )
 }
 

@@ -92,7 +92,7 @@ Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriu
 | [`feature/pairing`](feature/pairing/) | asocierea prin QR | ✅ |
 | [`feature/parent`](feature/parent/) | ecranele părintelui | ✅ pe date demo |
 | [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | ✅ ecranul de criză |
-| [`server/relay`](server/relay/) | serverul-releu | planificat |
+| [`server/relay`](server/relay/) | serverul-releu | funcțional |
 | [`browser-extension`](browser-extension/) | extensia de browser | planificat |
 
 ### Build

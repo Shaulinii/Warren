@@ -12,6 +12,7 @@ class WarrenApplication : Application(), CollectorHost {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.startChildReports()
     }
 
     override val parsers: List<PlatformParser> get() = container.parsers
