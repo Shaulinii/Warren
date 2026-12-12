@@ -1,23 +1,21 @@
 package ro.warren.collector.youtube
 
-import ro.warren.model.ContentItem
+import ro.warren.collector.common.LayoutParser
 import ro.warren.model.Platform
-import ro.warren.model.PlatformParser
-import ro.warren.model.ScreenNode
 
 /**
- * Citește YouTube Shorts-ul vizibil.
+ * Citește YouTube Shorts-ul vizibil. Pe orice alt ecran din YouTube întoarce null.
+ *
+ * Logica de citire e comună tuturor platformelor ([LayoutParser]). Ce e specific YouTube
+ * stă în [YouTubeLayout].
  *
  * Responsabil: Gabone. Vezi collector/youtube/README.md.
  */
-class YouTubeShortsParser : PlatformParser {
-    override val platform = Platform.YOUTUBE
-
-    override val packageNames = setOf("com.google.android.youtube")
-
-    override fun parse(screen: ScreenNode, seenAtMillis: Long): ContentItem? {
-        // TODO(Gabone): recunoaște ecranul de Shorts și citește creatorul, titlul, hashtag-urile și sunetul.
-        //  Pe alte ecrane din YouTube (pagina principală, căutare, video lung) întoarce null.
-        return null
-    }
-}
+class YouTubeShortsParser : LayoutParser(
+    platform = Platform.YOUTUBE,
+    packageNames = setOf(
+        "com.google.android.youtube", // YouTube oficial
+        "app.revanced.android.youtube", // YouTube ReVanced: aceeași interfață, alt pachet
+    ),
+    layout = YouTubeLayout.layout,
+)

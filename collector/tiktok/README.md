@@ -1,6 +1,14 @@
 # collector:tiktok
 
-**Responsabil: Gabone** · branch: `collector/tiktok` · stare: **de implementat**
+**Responsabil: Gabone** · branch: `collector/tiktok` · stare: **funcțional, verificat pe telefon**
+
+## Cum e construit
+
+| Fișier | Ce conține |
+|---|---|
+| [`TikTokLayout.kt`](src/main/kotlin/ro/warren/collector/tiktok/TikTokLayout.kt) | tot ce e specific TikTok: ce ecrane citim, ID-urile, textele căutate. **Când TikTok face un update, aici se repară.** |
+| [`TikTokParser.kt`](src/main/kotlin/ro/warren/collector/tiktok/TikTokParser.kt) | parserul propriu-zis: un `LayoutParser` din [`collector:common`](../common/) cu layout-ul de mai sus |
+| [`TikTokParserTest.kt`](src/test/kotlin/ro/warren/collector/tiktok/TikTokParserTest.kt) | teste pe arbori copiați după ecrane reale |
 
 Transformă ce e pe ecran în TikTok într-o postare (`ContentItem`). Citim creatorul, descrierea, hashtag-urile și sunetul. Nu citim imaginea, video-ul, comentariile sau mesajele.
 
@@ -87,4 +95,22 @@ Funcții ajutătoare: `screen.walk()` parcurge tot arborele, `screen.findById(":
 
 ## Note despre versiunea TikTok testată
 
-*(de completat de Gabone: versiunea aplicației, ID-urile găsite, cazurile speciale)*
+Testat pe TikTok din decembrie 2026, Pixel 7 Pro, telefon în engleză.
+
+| Câmp | Varianta principală | Rezervă |
+|---|---|---|
+| e video din feed? | există `:id/desc` sau un buton „Like video…” | — |
+| zona video-ului curent | cea mai mică zonă cu `:id/desc` și butonul „Like video…” (pagina `view_rootview`) | cu `:id/title` în loc de `:id/desc` |
+| creator | textul din `:id/title` | „<nume> profile” din `:id/user_avatar` |
+| descriere + hashtag-uri | textul din `:id/desc` | — |
+| sunet | descrierea care începe cu „Sound: ” | — |
+
+Ecrane sărite: LIVE (`:id/tv_live_title`, `:id/tv_live_nickname`) și reclamele (un text „Sponsored”).
+
+Cazuri speciale:
+- `:id/title` e numele afișat al creatorului, nu `@username`. Poate fi și doar un emoji.
+- Descrierea poate avea la final „See translation” sau „… more”, cu caractere invizibile (U+2060) între ele. `TextCleaner` le scoate.
+- În timpul derulării, `ViewPager`-ul are două pagini `view_rootview` vizibile. Din pagina vecină se vede uneori doar discul de muzică („Sound: …”). De aceea câmpurile se citesc doar din pagina video-ului curent.
+- Verificat pe telefon: căutarea, profilurile și camerele LIVE nu produc postări, iar același video nu apare de două ori la rând. Un video revăzut mai târziu apare din nou în log; baza de date îl respinge după amprentă.
+- ID-urile scurte (`ggb`, `psc`, `exn`...) sunt obfuscate și se schimbă între versiuni, așa că nu ne bazăm pe ele.
+- Textele în română („Apreciază videoclipul”, „Sunet: ”) sunt presupuse, nu verificate. Pe un telefon în română, verifică-le cu `adb logcat -s WarrenTree`.

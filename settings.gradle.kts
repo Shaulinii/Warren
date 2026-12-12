@@ -22,8 +22,14 @@ include(":app")
 // Contracte și infrastructură comună.
 include(":core:model", ":core:data", ":core:crypto", ":core:ui")
 
-// Citirea ecranului: serviciul + câte un parser pe platformă.
-include(":collector:service", ":collector:tiktok", ":collector:youtube", ":collector:instagram")
+// Citirea ecranului: serviciul, unealta comună de extragere și câte un parser pe platformă.
+include(
+    ":collector:service",
+    ":collector:common",
+    ":collector:tiktok",
+    ":collector:youtube",
+    ":collector:instagram",
+)
 
 // Logica și ecranele.
 include(

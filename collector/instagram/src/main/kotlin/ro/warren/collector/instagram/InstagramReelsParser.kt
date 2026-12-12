@@ -1,19 +1,18 @@
 package ro.warren.collector.instagram
 
-import ro.warren.model.ContentItem
+import ro.warren.collector.common.LayoutParser
 import ro.warren.model.Platform
-import ro.warren.model.PlatformParser
-import ro.warren.model.ScreenNode
 
 /**
- * PLANIFICAT. Citește Reels-ul vizibil din Instagram.
+ * Citește Reel-ul vizibil din Instagram. Pe feed, profil, căutare sau mesaje întoarce null.
  *
- * Nu e activat în aplicație: când e gata, se adaugă în lista de parsere din `app` (AppContainer).
+ * Logica de citire e comună tuturor platformelor ([LayoutParser]). Ce e specific Instagram
+ * stă în [InstagramLayout].
+ *
+ * Responsabil: Gabone. Vezi collector/instagram/README.md.
  */
-class InstagramReelsParser : PlatformParser {
-    override val platform = Platform.INSTAGRAM
-
-    override val packageNames = setOf("com.instagram.android")
-
-    override fun parse(screen: ScreenNode, seenAtMillis: Long): ContentItem? = null
-}
+class InstagramReelsParser : LayoutParser(
+    platform = Platform.INSTAGRAM,
+    packageNames = setOf("com.instagram.android"),
+    layout = InstagramLayout.layout,
+)

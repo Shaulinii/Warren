@@ -20,7 +20,7 @@ Nu sări pași și nu începe să scrii cod înainte de pasul 2.
 Scopul: proiectul trebuie să poată fi explicat modul cu modul și să poată fi lucrat de mai mulți oameni deodată, fără conflicte.
 
 - **`core:model` e contractul.** Conține doar tipuri de date și interfețe, fără logică grea și fără Android. Orice comunicare între module trece prin el.
-- **Un modul `feature:*` sau `collector:*` depinde doar de `core:*`, niciodată de alt `feature:*` sau `collector:*`.**
+- **Un modul `feature:*` sau `collector:*` depinde doar de `core:*`, niciodată de alt `feature:*` sau `collector:*`.** Singura excepție: parserele de platformă (`collector:tiktok`, `collector:youtube`, ...) pot depinde de `collector:common`, unealta lor comună de extragere.
 - **`app` e singurul care le vede pe toate.** Implementările se aleg în `app/.../AppContainer.kt`. Ca să înlocuiești o piesă, schimbi o linie acolo.
 - **Ce poate fi Kotlin pur, rămâne Kotlin pur:** parserele, clasificatorul, analiza, transportul, demo-ul. Se testează pe calculator, fără telefon.
 - **Un fișier, o responsabilitate.** Dacă un fișier trece de ~200 de linii, îl împarți.
@@ -44,9 +44,10 @@ core/data               Room + setări (rol, PIN, vârstă, vizibilitate)
 core/crypto             E2eCipher
 core/ui                 tema și componentele comune
 collector/service       AccessibilityService → ScreenNode → parser
-collector/tiktok        TikTokParser                       (Gabone)        Kotlin pur
-collector/youtube       YouTubeShortsParser                (Gabone)        Kotlin pur
-collector/instagram     planificat                                         Kotlin pur
+collector/common        FieldLocator, ScreenRule, LayoutParser (Gabone)    Kotlin pur
+collector/tiktok        TikTokLayout + TikTokParser        (Gabone)        Kotlin pur
+collector/youtube       YouTubeLayout + YouTubeShortsParser (Gabone)       Kotlin pur
+collector/instagram     InstagramLayout + InstagramReelsParser (Gabone)    Kotlin pur
 feature/classifier      KeywordClassifier                                  Kotlin pur
 feature/analysis        ContentPipeline, SustainedDriftDetector            Kotlin pur
 feature/transport       InMemoryTransport (RelayTransport planificat)     Kotlin pur
@@ -100,4 +101,4 @@ Scenariul de demo, în ordine:
 5. Un semnal grav deschide ecranul de criză.
 6. Arătăm că serverul vede doar date criptate.
 
-Ce nu e în scenariu (Instagram, extensia de browser, releul real) rămâne planificat până când scenariul merge cap-coadă. **Cu o oră înainte de prezentare nu mai adăugăm funcționalități, doar reparăm.**
+Ce nu e în scenariu (extensia de browser, releul real) rămâne planificat până când scenariul merge cap-coadă. **Cu o oră înainte de prezentare nu mai adăugăm funcționalități, doar reparăm.**

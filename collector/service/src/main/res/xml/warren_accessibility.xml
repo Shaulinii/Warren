@@ -10,4 +10,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/collector_service_description"
     android:notificationTimeout="200"
-    android:packageNames="com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.google.android.youtube,com.instagram.android" />
+    android:packageNames="com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.google.android.youtube,app.revanced.android.youtube,com.instagram.android" />
