@@ -83,6 +83,11 @@ class ParentHub internal constructor(
         sync()
     }
 
+    fun setChildAge(pairId: String, age: Int) {
+        profile.setChildAge(pairId, age)
+        sync()
+    }
+
     fun removeChild(pairId: String) {
         profile.removeChild(pairId)
         sync()

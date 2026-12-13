@@ -99,6 +99,7 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
             lateNight = lateNightOf(child.pairId, child.age),
             recommendedLateNightHour = LateNight.recommendedHour(child.age),
             handled = handledOf(child.pairId),
+            age = child.age,
         )
     } + ParentChildProfile(
         EXAMPLE_CHILD_ID, "Mara", "Profil exemplu · demo", exampleReport, isDemo = true,
@@ -155,6 +156,7 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
                         onAllowSystemNotifications = askPermission,
                         onAddChild = { step = ParentStep.ADD_CHILD },
                         onRenameChild = hub::renameChild,
+                        onChildAgeChange = hub::setChildAge,
                         onRemoveChild = { demoReports = demoReports - it; hub.removeChild(it) },
                         onChangePin = { step = ParentStep.CHECK_OLD_PIN },
                         onReset = onReset,

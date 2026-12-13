@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -70,6 +71,10 @@ fun ParentHomeScreen(
         }
     }
 
+    // Apăsările repetate devin o singură notificare, iar ce e rezolvat apare ca rezolvat.
+    val shownNotifications = remember(notifications, children) {
+        notifications.forDisplay(handledOf = { id -> children.firstOrNull { it.id == id }?.handled.orEmpty() })
+    }
     val selectedChild = selectedChildId?.let { id -> children.firstOrNull { it.id == id } }
     val adviceChildren = selectedChild?.let(::listOf) ?: children
     val defaultAlertCategory = adviceChildren.firstNotNullOfOrNull { child ->
@@ -103,7 +108,7 @@ fun ParentHomeScreen(
         PlayfulScreens(overlay, Modifier.fillMaxSize().kitGazeSource(gaze), depth = { if (it == ParentOverlay.NONE) 0 else 1 }) { shown ->
             when (shown) {
                 ParentOverlay.NOTIFICATIONS -> ParentNotificationsScreen(
-                    notifications = notifications,
+                    notifications = shownNotifications,
                     onBack = closeNotifications,
                     onOpen = { notification ->
                         closeNotifications()
@@ -123,7 +128,7 @@ fun ParentHomeScreen(
                         children = children,
                         selectedChild = selectedChild,
                         parentName = account.name,
-                        unread = notifications.count { it.unread },
+                        unread = shownNotifications.count { it.unread && !it.resolved },
                         onSelectChild = { selectedChildId = it },
                         onAddChild = actions.onAddChild,
                         onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },

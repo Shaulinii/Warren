@@ -47,4 +47,6 @@ data class ParentChildProfile(
     val recommendedLateNightHour: Int = LateNight.OLDER_HOUR,
     /** Ce a marcat părintele ca rezolvat: pentru fiecare fel, până la ce moment. */
     val handled: Map<AttentionLevel, Long> = emptyMap(),
+    /** Vârsta copilului, dacă o știm; părintele o poate corecta din profil. */
+    val age: Int? = null,
 )

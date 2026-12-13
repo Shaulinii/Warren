@@ -55,6 +55,11 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
         writeChildren(children.map { if (it.pairId == pairId) it.copy(name = clean) else it })
     }
 
+    /** Părintele corectează vârsta. Schimbă recomandările de pe telefonul lui; designul copilului rămâne cel din QR. */
+    fun setChildAge(pairId: String, age: Int) {
+        writeChildren(children.map { if (it.pairId == pairId) it.copy(age = age) else it })
+    }
+
     fun removeChild(pairId: String) {
         val left = children.filterNot { it.pairId == pairId }
         writeChildren(left)

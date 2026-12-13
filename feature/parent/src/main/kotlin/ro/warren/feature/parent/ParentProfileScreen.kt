@@ -130,8 +130,13 @@ internal fun ParentProfileScreen(
         if (child != null) {
             RenameChildDialog(
                 current = child.name,
+                currentAge = child.age,
                 onDismiss = { renaming = null },
-                onSave = { actions.onRenameChild(id, it); renaming = null },
+                onSave = { name, age ->
+                    actions.onRenameChild(id, name)
+                    if (age != child.age) actions.onChildAgeChange(id, age)
+                    renaming = null
+                },
                 onRemove = { renaming = null; removing = id },
             )
         }
@@ -181,21 +186,5 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
         } else {
             Text("Mereu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-    }
-}
-
-@Composable
-internal fun NameField(current: String, label: String, onSave: (String) -> Unit) {
-    var text by rememberSaveable(current) { mutableStateOf(current) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it.take(30) },
-            label = { Text(label) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.weight(1f),
-        )
-        Button(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank() && text.trim() != current) { Text("Salvează") }
     }
 }

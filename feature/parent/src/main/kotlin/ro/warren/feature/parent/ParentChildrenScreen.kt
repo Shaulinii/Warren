@@ -133,11 +133,6 @@ private fun ChildSummaryCard(
                         Text("Săptămâna asta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(formatDuration(usage.weekTotalMinutes), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(
-                        "timp estimat\nîn feed",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
 
                 WeeklyTimeChart(
@@ -147,7 +142,13 @@ private fun ChildSummaryCard(
                         .height(88.dp),
                 )
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                // Sub grafic: de unde vin cifrele, în stânga, și drumul spre raport, în dreapta.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Timp estimat în feed",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
                         "Vezi raportul complet →",
                         style = MaterialTheme.typography.labelLarge,

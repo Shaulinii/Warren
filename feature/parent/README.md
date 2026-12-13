@@ -25,7 +25,9 @@ Interfața părintelui cu 3 ecrane, navigată din `ParentHomeScreen`:
 | `ScreenTime.kt` | calculul estimat al timpului pe zi, săptămână și aplicație (Kotlin pur, testat în `ScreenTimeTest`) |
 | `ParentReport.kt` | datele ecranului (`ParentReport`, `ParentChildProfile`) |
 | `ParentCards.kt` | cardul de alertă (cu buton spre pagina de Sfaturi), „nimic neobișnuit”, subiectele urmărite |
-| `DriftChart.kt` | graficul de derivă: procentul zilnic, linia punctată a tiparului, zona roșie a derivei |
+| `DriftChart.kt` | graficul de derivă: procentul zilnic, linia punctată a tiparului, zona colorată a derivei, bine vizibilă |
+| `NotificationGroups.kt` | `forDisplay()`: apăsările repetate de același fel, la același copil și în aceeași zi, devin o notificare („de 3 ori”); ce a rezolvat părintele e marcat |
+| `NameField.kt` | câmpul de nume cu „Salvează” din profilul părintelui |
 | `HabitsCard.kt` | obiceiurile din ultimele 3 zile față de primele zile: ore târzii, varietatea feed-ului. „Schimbă ora” deschide `LateNightDialog`: părintele alege pentru fiecare copil orice oră sau oprește comutatorul „Limită de oră”; implicit e recomandarea pentru vârstă. Alegerea se salvează pe telefonul părintelui (`ParentProfileStore`) |
 | `ViewingHabits.kt` | calculul pentru `HabitsCard`, cu pragurile de atenționare (testat) |
 | `ConversationGuide.kt` | pașii pentru discuție, separați pe deschidere, categorie și resetarea algoritmului |
@@ -42,7 +44,9 @@ Interfața părintelui cu 3 ecrane, navigată din `ParentHomeScreen`:
 ## Mai mulți copii, notificări și profil
 
 - `ParentTopBar`: sus apare copilul curent. Apeși pe el și alegi alt copil, „Toți copiii” sau „Adaugă un copil”. Tot acolo sunt clopoțelul cu notificările necitite și profilul părintelui.
-- `ParentNotificationsScreen`: istoricul alertelor (derivă, semnale grave). Apeși pe o alertă și ajungi la raportul copilului.
+- `ParentNotificationsScreen`: istoricul alertelor și al cererilor copilului. Cererile repetate în aceeași zi apar o singură dată, cu „de N ori”. Ce a rezolvat părintele apare gri, cu „Rezolvat” lângă oră, și nu mai intră în numărul de necitite. Apeși pe o alertă și ajungi la raportul copilului.
+- „Editează profilul” (din profilul părintelui) schimbă numele și vârsta copilului. Vârsta schimbă recomandările de pe telefonul părintelui, de exemplu ora târzie; aspectul de pe telefonul copilului rămâne cel ales la asociere.
+- Pe cardul fiecărui copil din listă, „Timp estimat în feed” stă sub grafic, pe un rând, lângă „Vezi raportul complet →”.
 - `ParentProfileScreen`: numele părintelui, copiii (editezi numele, scoți un copil, adaugi unul nou), notificările, schimbarea PIN-ului și resetarea.
 - Cererile copilului (`ChildRequest`) apar ca notificare, ca insignă lângă nume în lista copiilor și ca rând în cardul de atenție din raport. „Am nevoie de ajutor” e urgentă, cu roșu. Textele sunt în `ChildRequestTexts.kt`.
 - Lângă numele copilului apare vârsta, aleasă când a fost adăugat.
