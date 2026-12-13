@@ -1,6 +1,7 @@
 package ro.warren.data
 
 import android.content.Context
+import ro.warren.model.LateNight
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,11 +55,18 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
         writeChildren(children.map { if (it.pairId == pairId) it.copy(name = clean) else it })
     }
 
+    /** Părintele corectează vârsta. Schimbă recomandările de pe telefonul lui; designul copilului rămâne cel din QR. */
+    fun setChildAge(pairId: String, age: Int) {
+        writeChildren(children.map { if (it.pairId == pairId) it.copy(age = age) else it })
+    }
+
     fun removeChild(pairId: String) {
         val left = children.filterNot { it.pairId == pairId }
         writeChildren(left)
         if (settings.pairId == pairId) settings.pairId = left.firstOrNull()?.pairId
         writeNotifications(notifications.filterNot { it.pairId == pairId })
+        setLateNight(pairId, null)
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith(KEY_HANDLED) && it.endsWith("_$pairId") }.forEach { remove(it) } }.apply()
     }
 
     /** Numele copilului pentru care e afișat acum codul QR. */
@@ -72,6 +80,34 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
     var pendingChildAge: Int?
         get() = prefs.getInt(KEY_PENDING_AGE, -1).takeIf { it > 0 }
         set(value) = prefs.edit().putInt(KEY_PENDING_AGE, value ?: -1).apply()
+
+    /**
+     * De la ce oră e „noaptea târziu” pentru copilul [pairId]. Fără alegerea părintelui, vine din vârstă
+     * ([LateNight.forAge]); părintele o poate muta la orice oră sau o poate opri ([LateNight.OFF]).
+     */
+    fun lateNight(pairId: String, age: Int?): LateNight =
+        when (val hour = prefs.getInt(KEY_LATE_NIGHT + pairId, LATE_NIGHT_DEFAULT)) {
+            LATE_NIGHT_DEFAULT -> LateNight.forAge(age)
+            LATE_NIGHT_OFF -> LateNight.OFF
+            else -> LateNight(hour.coerceIn(0, 23))
+        }
+
+    /** Salvează ora târzie pentru [pairId]; null înseamnă înapoi la recomandarea pentru vârstă. */
+    fun setLateNight(pairId: String, rule: LateNight?) = prefs.edit().apply {
+        when {
+            rule == null -> remove(KEY_LATE_NIGHT + pairId)
+            else -> putInt(KEY_LATE_NIGHT + pairId, rule.fromHour ?: LATE_NIGHT_OFF)
+        }
+    }.apply()
+
+    /**
+     * Până la ce moment a rezolvat părintele un fel de lucru ([kind], de exemplu cererea de ajutor) la copilul [pairId].
+     * Ce a venit până atunci nu mai apare în cardul de atenție; ce vine după, apare din nou. 0 = nimic rezolvat.
+     */
+    fun handledAt(pairId: String, kind: String): Long = prefs.getLong("$KEY_HANDLED${kind}_$pairId", 0L)
+
+    fun markHandled(pairId: String, kind: String, atMillis: Long) =
+        prefs.edit().putLong("$KEY_HANDLED${kind}_$pairId", atMillis).apply()
 
     /** Notificările de derivă se pot opri. Semnalele grave vin mereu. */
     var notifyDrift: Boolean
@@ -150,5 +186,9 @@ class ParentProfileStore(context: Context, private val settings: SettingsStore) 
         private const val KEY_NOTIFY_DRIFT = "notify_drift"
         private const val KEY_NOTIFICATIONS = "notifications"
         private const val KEY_SEEN_AT = "notifications_seen_at"
+        private const val KEY_LATE_NIGHT = "late_night_"
+        private const val KEY_HANDLED = "handled_"
+        private const val LATE_NIGHT_DEFAULT = -2
+        private const val LATE_NIGHT_OFF = -1
     }
 }

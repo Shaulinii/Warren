@@ -20,9 +20,10 @@ import java.time.LocalDate
  * DRIFT <categorie> <referință> <acum> <zile> <creat la>
  * SEVERE <categorie> <creat la>
  * REQUEST <HELP|TALK|MOOD> <creat la> [stare, doar la MOOD]
- * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|-> <PLATFORMĂ=n,...|-> <noaptea> <diversitate|->
+ * DAY <dată> <total> <CATEGORIE=n,...|-> <TEMĂ=n,...|-> <PLATFORMĂ=n,...|-> <noaptea> <diversitate|-> <n0,...,n23|->
  * ```
- * Ultimele trei câmpuri din `DAY` au apărut mai târziu; mesajele fără ele se citesc în continuare.
+ * Ultimele patru câmpuri din `DAY` au apărut mai târziu; mesajele fără ele se citesc în continuare.
+ * Ultimul e numărătoarea pe ore (0–23), din care părintele își alege ora târzie ([ro.warren.model.LateNight]).
  * `decode` întoarce null pentru orice mesaj greșit, nu aruncă excepții.
  */
 object ParentMessageCodec {
@@ -38,7 +39,8 @@ object ParentMessageCodec {
             }
             is ParentMessage.DailyReport -> message.summaries.forEach { day ->
                 lines += "DAY ${day.date} ${day.totalItems} ${counts(day.riskCounts)} ${counts(day.topicCounts)} " +
-                    "${counts(day.platformCounts)} ${day.lateNightItems} ${day.diversity ?: "-"}"
+                    "${counts(day.platformCounts)} ${day.lateNightItems} ${day.diversity ?: "-"} " +
+                    day.hourCounts.joinToString(",").ifEmpty { "-" }
             }
             is ParentMessage.ChildRequest ->
                 lines += "REQUEST ${message.kind} ${message.createdAtMillis}" + (message.mood?.let { " $it" } ?: "")
@@ -68,8 +70,9 @@ object ParentMessageCodec {
             }
             "DAY", null -> ParentMessage.DailyReport(
                 body.map { f ->
-                    require((f.size == 5 || f.size == 8) && f[0] == "DAY")
-                    val extended = f.size == 8
+                    // 5 câmpuri: rapoartele de la început; 8: cu platforme și ore târzii; 9: și numărătoarea pe ore.
+                    require((f.size == 5 || f.size == 8 || f.size == 9) && f[0] == "DAY")
+                    val extended = f.size >= 8
                     DailySummary(
                         date = LocalDate.parse(f[1]),
                         totalItems = f[2].toInt(),
@@ -78,6 +81,8 @@ object ParentMessageCodec {
                         platformCounts = if (extended) parse(f[5], Platform::valueOf) else emptyMap(),
                         lateNightItems = if (extended) f[6].toInt() else 0,
                         diversity = if (extended && f[7] != "-") f[7].toDouble() else null,
+                        hourCounts = f.getOrNull(8)?.takeIf { it != "-" }?.split(',')?.map(String::toInt)
+                            ?.also { require(it.size == DailySummary.HOURS) }.orEmpty(),
                     )
                 },
             )

@@ -46,6 +46,22 @@ class ParentMessageCodecTest {
         ),
     )
 
+    @Test fun `raport zilnic cu numaratoarea pe ore`() = roundTrip(
+        ParentMessage.DailyReport(
+            listOf(
+                DailySummary(
+                    LocalDate.of(2026, 12, 12), 24, emptyMap(), emptyMap(),
+                    lateNightItems = 8, diversity = 0.5, hourCounts = List(DailySummary.HOURS) { 1 },
+                ),
+            ),
+        ),
+    )
+
+    @Test fun `raportul fara ore se citeste in continuare`() {
+        val decoded = ParentMessageCodec.decode("WARREN1\nDAY 2026-12-12 40 BODY_IMAGE=13 HUMOR=7 TIKTOK=40 9 0.5".toByteArray())
+        assertEquals(emptyList<Int>(), (decoded as ParentMessage.DailyReport).summaries.single().hourCounts)
+    }
+
     @Test fun `raportul in formatul vechi se citeste in continuare`() {
         val decoded = ParentMessageCodec.decode("WARREN1\nDAY 2026-12-12 40 BODY_IMAGE=13 HUMOR=7".toByteArray())
         assertEquals(

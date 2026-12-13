@@ -12,6 +12,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ro.warren.model.LateNight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +28,15 @@ import kotlin.math.roundToInt
 
 /** Unde se uită copilul, cât de târziu și cât de variat e feed-ul. Doar cifre, fără postări. */
 @Composable
-internal fun HabitsCard(habits: ViewingHabits, showPlatforms: Boolean = true) {
+internal fun HabitsCard(
+    habits: ViewingHabits,
+    showPlatforms: Boolean = true,
+    /** Ora recomandată pentru vârsta copilului, pentru fereastra „Schimbă ora”. */
+    recommendedLateNightHour: Int = LateNight.OLDER_HOUR,
+    /** Null: ora nu se poate schimba de aici. */
+    onChangeLateNight: ((LateNight?) -> Unit)? = null,
+) {
+    var editing by remember { mutableStateOf(false) }
     SectionCard("Obiceiuri, în ultimele 3 zile") {
         if (showPlatforms && habits.platforms.isNotEmpty()) {
             Text("Unde se uită", style = MaterialTheme.typography.labelLarge)
@@ -31,12 +45,35 @@ internal fun HabitsCard(habits: ViewingHabits, showPlatforms: Boolean = true) {
             HorizontalDivider()
         }
 
-        Text("Noaptea târziu, după ora 22", style = MaterialTheme.typography.labelLarge)
-        Comparison(
-            now = percent(habits.lateNightNow) + " din postări",
-            usual = habits.lateNightUsual?.let { percent(it) },
-            warning = if (habits.isUpLater) "Stă tot mai târziu pe telefon." else null,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                habits.lateNight.fromHour?.let { "Noaptea târziu, după ${hourText(it)}" } ?: "Noaptea târziu: fără limită",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (onChangeLateNight != null) TextButton(onClick = { editing = true }) { Text("Schimbă ora") }
+        }
+        if (habits.lateNight.enabled) {
+            Comparison(
+                now = percent(habits.lateNightNow) + " din postări",
+                usual = habits.lateNightUsual?.let { percent(it) },
+                warning = if (habits.isUpLater) "Stă tot mai târziu pe telefon." else null,
+            )
+        } else {
+            Text(
+                "Ai ales să nu urmărești ora la care se uită.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (editing && onChangeLateNight != null) {
+            LateNightDialog(
+                current = habits.lateNight,
+                recommendedHour = recommendedLateNightHour,
+                onSave = { onChangeLateNight(it); editing = false },
+                onDismiss = { editing = false },
+            )
+        }
 
         habits.diversityNow?.let { now ->
             HorizontalDivider()

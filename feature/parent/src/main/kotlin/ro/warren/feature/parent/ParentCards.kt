@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.DailySummary
 import ro.warren.model.Topic
-import ro.warren.model.WarrenAlert
 import ro.warren.ui.kit.Kit
 import ro.warren.ui.kit.KitMood
 import ro.warren.ui.label
@@ -36,49 +34,16 @@ internal fun SectionCard(title: String, modifier: Modifier = Modifier, content: 
     }
 }
 
-/** Alerta de derivă, cu trimitere către pagina dedicată de sfaturi de conversație. */
 @Composable
-internal fun DriftAlertCard(alert: WarrenAlert.Drift, onOpenAdvice: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Kit(mood = KitMood.Concerned, size = 72.dp)
-                Text(
-                    "Feed-ul alunecă spre ${alert.category.label}",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f).padding(bottom = 8.dp),
-                )
-            }
-            Text(
-                "În ultimele ${alert.sustainedDays} zile, ${percent(alert.currentShare)} din ce a văzut pe TikTok " +
-                    "a fost despre ${alert.category.label}. De obicei era ${percent(alert.baselineShare)}.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                "Nu înseamnă că s-a întâmplat ceva rău. Algoritmul împinge tot mai mult acest tip de conținut " +
-                    "și e un moment bun pentru o discuție.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            FilledTonalButton(onClick = onOpenAdvice) {
-                Text("Vezi sfaturile de conversație →")
-            }
-        }
-    }
-}
-
-@Composable
-internal fun CalmCard() {
+internal fun CalmCard(moodLine: String? = null) {
     SectionCard("Nimic neobișnuit") {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Kit(mood = KitMood.Calm, size = 64.dp)
             Text(
-                "Feed-ul arată ca de obicei. Te anunțăm doar dacă se schimbă susținut, câteva zile la rând.",
+                listOfNotNull(
+                    "Feed-ul arată ca de obicei. Te anunțăm doar dacă se schimbă susținut, câteva zile la rând.",
+                    moodLine,
+                ).joinToString(" "),
                 modifier = Modifier.weight(1f).padding(bottom = 6.dp),
             )
         }

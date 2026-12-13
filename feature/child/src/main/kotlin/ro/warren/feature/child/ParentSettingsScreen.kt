@@ -11,7 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,10 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.ChildVisibility
+import kotlin.math.roundToInt
 
 /**
  * Setările de pe telefonul copilului, deschise doar după PIN-ul părintelui.
@@ -55,12 +55,7 @@ fun ParentSettingsScreen(
         )
         if (onVisibilityChange != null) {
             Text("Ce vede copilul din propriul feed", style = MaterialTheme.typography.titleMedium)
-            ChildVisibility.entries.forEach { option ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = option == visibility, onClick = { onVisibilityChange(option) })
-                    Text(option.description, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            VisibilitySlider(visibility, onVisibilityChange)
         }
         aiSetting?.invoke()
         if (!confirming) {
@@ -82,6 +77,37 @@ fun ParentSettingsScreen(
         TextButton(onClick = onBack) { Text("Înapoi") }
     }
 }
+
+/** Trei trepte, de la „nimic” la „tot”. Sub slider apare ce înseamnă treapta aleasă. */
+@Composable
+private fun VisibilitySlider(visibility: ChildVisibility, onChange: (ChildVisibility) -> Unit) {
+    val options = ChildVisibility.entries
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Slider(
+            value = visibility.ordinal.toFloat(),
+            onValueChange = { onChange(options[it.roundToInt().coerceIn(0, options.lastIndex)]) },
+            valueRange = 0f..options.lastIndex.toFloat(),
+            steps = options.size - 2,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            options.forEach { option ->
+                Text(
+                    option.shortName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (option == visibility) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(visibility.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+private val ChildVisibility.shortName: String
+    get() = when (this) {
+        ChildVisibility.MINIMAL -> "Nimic"
+        ChildVisibility.PARTIAL -> "Sugestii"
+        ChildVisibility.FULL -> "Tot"
+    }
 
 private val ChildVisibility.description: String
     get() = when (this) {

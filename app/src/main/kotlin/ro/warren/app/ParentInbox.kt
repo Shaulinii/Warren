@@ -10,7 +10,6 @@ import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.crypto.EciesCipher
 import ro.warren.crypto.WarrenKeys
 import ro.warren.feature.parent.ParentReport
-import ro.warren.feature.parent.ServerView
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
 import ro.warren.model.WarrenAlert
@@ -31,11 +30,7 @@ internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> 
         var summaries = emptyList<DailySummary>()
         val alerts = mutableListOf<WarrenAlert>()
         val requests = mutableListOf<ParentMessage.ChildRequest>()
-        var messages = 0
-        var bytes = 0
         relay.receive(pairId).collect { envelope ->
-            messages++
-            bytes += envelope.ciphertext.size
             val message = runCatching { ParentMessageCodec.decode(cipher.decrypt(envelope.ciphertext)) }.getOrNull()
             when (message) {
                 is ParentMessage.DailyReport -> {
@@ -53,12 +48,6 @@ internal fun AppContainer.liveParentReports(pairId: String): Flow<ParentReport> 
                     baseline = detector.buildBaseline(summaries),
                     alerts = alerts.toList(),
                     requests = requests.sortedBy { it.createdAtMillis },
-                    serverView = ServerView(
-                        pairId = pairId,
-                        messages = messages,
-                        bytes = bytes,
-                        sampleHex = envelope.ciphertext.joinToString("") { "%02x".format(it) },
-                    ),
                 ),
             )
         }

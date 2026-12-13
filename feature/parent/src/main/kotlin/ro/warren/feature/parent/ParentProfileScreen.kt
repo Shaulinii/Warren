@@ -130,8 +130,13 @@ internal fun ParentProfileScreen(
         if (child != null) {
             RenameChildDialog(
                 current = child.name,
+                currentAge = child.age,
                 onDismiss = { renaming = null },
-                onSave = { actions.onRenameChild(id, it); renaming = null },
+                onSave = { name, age ->
+                    actions.onRenameChild(id, name)
+                    if (age != child.age) actions.onChildAgeChange(id, age)
+                    renaming = null
+                },
                 onRemove = { renaming = null; removing = id },
             )
         }
@@ -140,8 +145,8 @@ internal fun ParentProfileScreen(
         val child = children.firstOrNull { it.id == id }
         if (child != null) {
             ConfirmDialog(
-                title = "Scoți profilul lui ${child.name}?",
-                text = "Nu mai primești rapoarte și alerte de la telefonul lui. Îl poți adăuga din nou cu un cod QR nou.",
+                title = "Scoți profilul: ${child.name}?",
+                text = "Nu mai primești rapoarte și alerte de la telefonul copilului. Poți adăuga profilul din nou cu un cod QR nou.",
                 confirm = "Scoate",
                 onDismiss = { removing = null },
                 onConfirm = { actions.onRemoveChild(id); removing = null },
@@ -181,21 +186,5 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
         } else {
             Text("Mereu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-    }
-}
-
-@Composable
-internal fun NameField(current: String, label: String, onSave: (String) -> Unit) {
-    var text by rememberSaveable(current) { mutableStateOf(current) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it.take(30) },
-            label = { Text(label) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            modifier = Modifier.weight(1f),
-        )
-        Button(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank() && text.trim() != current) { Text("Salvează") }
     }
 }

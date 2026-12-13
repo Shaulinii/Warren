@@ -21,11 +21,14 @@ import ro.warren.data.ParentProfileStore
 import ro.warren.data.StoredNotification
 import ro.warren.feature.parent.ParentAccount
 import ro.warren.feature.parent.ParentAccountActions
+import ro.warren.feature.parent.AttentionLevel
 import ro.warren.feature.parent.ParentChildProfile
 import ro.warren.feature.parent.ParentHomeScreen
 import ro.warren.feature.parent.ParentNotification
 import ro.warren.feature.parent.ParentReport
+import ro.warren.model.LateNight
 import ro.warren.model.RiskCategory
+import ro.warren.ui.PlayfulScreens
 
 /** Ce arată aplicația părintelui: ecranul principal sau un pas care cere alt ecran (QR, PIN). */
 private enum class ParentStep { HOME, ADD_CHILD, CHECK_OLD_PIN, NEW_PIN }
@@ -56,6 +59,8 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
     var demoReports by remember { mutableStateOf(emptyMap<String, ParentReport>()) }
     var exampleReport by remember { mutableStateOf<ParentReport?>(null) }
     var loading by remember { mutableStateOf(false) }
+    // Crește la fiecare oră târzie schimbată sau lucru rezolvat, ca lista de copii să se recalculeze.
+    var profileEdits by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         exampleReport = withContext(Dispatchers.Default) { container.buildExampleChildReport() }
     }
@@ -73,37 +78,12 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
         onPauseOrDispose { }
     }
 
-    when (step) {
-        ParentStep.ADD_CHILD -> {
-            ParentAddChildFlow(
-                container,
-                onAdded = { pairId -> hub.requestedChild.value = pairId; step = ParentStep.HOME },
-                onCancel = { step = ParentStep.HOME },
-            )
-            return
-        }
-        ParentStep.CHECK_OLD_PIN -> {
-            UnlockScreen(
-                title = "PIN-ul actual",
-                subtitle = "Ca să alegi un PIN nou, scrie-l întâi pe cel de acum.",
-                attempts = container.pinAttempts,
-                check = container.settings::checkParentPin,
-                onUnlocked = { step = ParentStep.NEW_PIN },
-                onCancel = { step = ParentStep.HOME },
-            )
-            return
-        }
-        ParentStep.NEW_PIN -> {
-            CreatePinScreen(
-                role = ro.warren.model.Role.PARENT,
-                onCreated = { container.settings.setParentPin(it); step = ParentStep.HOME },
-                onCancel = { step = ParentStep.HOME },
-            )
-            return
-        }
-        ParentStep.HOME -> Unit
+    // Ora târzie a fiecărui copil, citită din nou după fiecare schimbare.
+    val lateNightOf = remember(profileEdits) { { id: String, age: Int? -> profile.lateNight(id, age) } }
+    // Ce a rezolvat părintele la fiecare copil, citit din nou după fiecare schimbare.
+    val handledOf = remember(profileEdits) {
+        { id: String -> AttentionLevel.entries.associateWith { profile.handledAt(id, it.name) }.filterValues { it > 0 } }
     }
-
     val children = paired.map { child ->
         val demo = demoReports[child.pairId]
         ParentChildProfile(
@@ -116,38 +96,80 @@ internal fun ParentHome(container: AppContainer, onReset: () -> Unit) {
             // Cererile copilului vin mereu live, și peste istoricul demo.
             report = demo?.copy(requests = reports[child.pairId]?.requests.orEmpty()) ?: reports[child.pairId],
             demoLoaded = demo != null,
+            lateNight = lateNightOf(child.pairId, child.age),
+            recommendedLateNightHour = LateNight.recommendedHour(child.age),
+            handled = handledOf(child.pairId),
+            age = child.age,
         )
-    } + ParentChildProfile(EXAMPLE_CHILD_ID, "Mara", "Profil exemplu · demo", exampleReport, isDemo = true)
+    } + ParentChildProfile(
+        EXAMPLE_CHILD_ID, "Mara", "Profil exemplu · demo", exampleReport, isDemo = true,
+        lateNight = lateNightOf(EXAMPLE_CHILD_ID, null),
+        handled = handledOf(EXAMPLE_CHILD_ID),
+    )
 
     val names = paired.associate { it.pairId to it.name }
-    ParentHomeScreen(
-        children = children,
-        loading = loading,
-        onLoadDemo = { childId ->
-            loading = true
-            scope.launch {
-                val report = withContext(Dispatchers.Default) { container.buildDemoReport() }
-                demoReports = demoReports + (childId to report)
-                loading = false
+    // Pașii părintelui (PIN nou, copil nou) intră cu aceeași animație jucăușă.
+    PlayfulScreens(step, depth = { if (it == ParentStep.HOME) 0 else if (it == ParentStep.NEW_PIN) 2 else 1 }) { current ->
+        when (current) {
+            ParentStep.ADD_CHILD -> {
+                ParentAddChildFlow(
+                    container,
+                    onAdded = { pairId -> hub.requestedChild.value = pairId; step = ParentStep.HOME },
+                    onCancel = { step = ParentStep.HOME },
+                )
             }
-        },
-        onClearDemo = { childId -> demoReports = if (childId == null) emptyMap() else demoReports - childId },
-        account = ParentAccount(parentName, notifyDrift, notificationsAllowed),
-        notifications = stored.mapNotNull { it.toUi(names, seenAt) },
-        actions = ParentAccountActions(
-            onRename = { profile.parentName = it; parentName = profile.parentName },
-            onNotifyDriftChange = { profile.notifyDrift = it; notifyDrift = it },
-            onAllowSystemNotifications = askPermission,
-            onAddChild = { step = ParentStep.ADD_CHILD },
-            onRenameChild = hub::renameChild,
-            onRemoveChild = { demoReports = demoReports - it; hub.removeChild(it) },
-            onChangePin = { step = ParentStep.CHECK_OLD_PIN },
-            onReset = onReset,
-            onNotificationsSeen = hub::markNotificationsSeen,
-        ),
-        requestedChildId = requested,
-        onRequestHandled = { hub.requestedChild.value = null },
-    )
+            ParentStep.CHECK_OLD_PIN -> {
+                UnlockScreen(
+                    title = "PIN-ul actual",
+                    subtitle = "Ca să alegi un PIN nou, scrie-l întâi pe cel de acum.",
+                    attempts = container.pinAttempts,
+                    check = container.settings::checkParentPin,
+                    onUnlocked = { step = ParentStep.NEW_PIN },
+                    onCancel = { step = ParentStep.HOME },
+                )
+            }
+            ParentStep.NEW_PIN -> {
+                CreatePinScreen(
+                    role = ro.warren.model.Role.PARENT,
+                    onCreated = { container.settings.setParentPin(it); step = ParentStep.HOME },
+                    onCancel = { step = ParentStep.HOME },
+                )
+            }
+            ParentStep.HOME -> {
+                ParentHomeScreen(
+                    children = children,
+                    loading = loading,
+                    onLoadDemo = { childId ->
+                        loading = true
+                        scope.launch {
+                            val report = withContext(Dispatchers.Default) { container.buildDemoReport() }
+                            demoReports = demoReports + (childId to report)
+                            loading = false
+                        }
+                    },
+                    onClearDemo = { childId -> demoReports = if (childId == null) emptyMap() else demoReports - childId },
+                    account = ParentAccount(parentName, notifyDrift, notificationsAllowed),
+                    notifications = stored.mapNotNull { it.toUi(names, seenAt) },
+                    actions = ParentAccountActions(
+                        onRename = { profile.parentName = it; parentName = profile.parentName },
+                        onNotifyDriftChange = { profile.notifyDrift = it; notifyDrift = it },
+                        onAllowSystemNotifications = askPermission,
+                        onAddChild = { step = ParentStep.ADD_CHILD },
+                        onRenameChild = hub::renameChild,
+                        onChildAgeChange = hub::setChildAge,
+                        onRemoveChild = { demoReports = demoReports - it; hub.removeChild(it) },
+                        onChangePin = { step = ParentStep.CHECK_OLD_PIN },
+                        onReset = onReset,
+                        onNotificationsSeen = hub::markNotificationsSeen,
+                        onLateNightChange = { childId, rule -> profile.setLateNight(childId, rule); profileEdits++ },
+                        onResolve = { childId, level, at -> profile.markHandled(childId, level.name, at); profileEdits++ },
+                    ),
+                    requestedChildId = requested,
+                    onRequestHandled = { hub.requestedChild.value = null },
+                )
+            }
+        }
+    }
 }
 
 private fun StoredNotification.toUi(names: Map<String, String>, seenAt: Long): ParentNotification? {

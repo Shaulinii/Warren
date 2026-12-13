@@ -1,37 +1,40 @@
 package ro.warren.feature.child
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
-import ro.warren.ui.kit.Kit
-import ro.warren.ui.kit.KitMood
-import ro.warren.ui.kit.LocalKitGaze
-import ro.warren.ui.kit.kitGazeSource
-import ro.warren.ui.kit.rememberKitGaze
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.ChildMood
 import ro.warren.model.ChildRequestKind
 import ro.warren.model.ChildVisibility
 import ro.warren.model.DailySummary
+import ro.warren.model.LateNight
+import ro.warren.ui.kit.LocalKitGaze
+import ro.warren.ui.kit.kitGazeSource
+import ro.warren.ui.kit.rememberKitGaze
 
 /**
- * Ecranul copilului de la 11 ani în sus. Aplicația e mereu vizibilă: copilul știe că Warren rulează,
- * ce face acum și ce vede părintele. Are mereu la îndemână ajutorul și numerele de urgență.
+ * Ecranul copilului de la 11 ani în sus, fix, fără derulare. Aplicația e mereu vizibilă: copilul știe
+ * că Warren rulează și ce face acum; butonul „i” deschide tot ce se trimite și ce nu ([onOpenParentView]).
+ * Are mereu la îndemână ajutorul și numerele de urgență.
  *
- * Copilul își vede propriul feed cât a ales părintele ([ChildVisibility]), prin [ChildStatsCard].
+ * Copilul își vede propriul feed cât a ales părintele ([ChildVisibility]): aici doar sugestia,
+ * iar platformele și temele în [ChildStatsScreen], prin [onOpenStats].
  */
 @Composable
 fun ChildHomeScreen(
@@ -49,70 +52,44 @@ fun ChildHomeScreen(
     onPickMood: (ChildMood) -> Unit = {},
     onShareMood: () -> Unit = {},
     lastSentAtMillis: Long = 0L,
+    /** Butonul „i”: ce vede părintele și ce nu pleacă niciodată de pe telefon. */
     onOpenParentView: () -> Unit = {},
+    /** „Săptămâna ta” pe tot ecranul. */
+    onOpenStats: () -> Unit = {},
     /** Rezumatele zilnice de pe acest telefon, pentru raportul propriu al copilului. */
     stats: List<DailySummary> = emptyList(),
     /** Cât vede copilul din propriul raport. Alege părintele. */
     visibility: ChildVisibility = ChildVisibility.MINIMAL,
     /** Părintele a pornit analiza AI. Copilul află asta: Warren nu ascunde ce face. */
     aiEnabled: Boolean = false,
-    /** Butoanele pentru prezentare, doar în debug. */
+    /** Ora târzie după vârsta copilului, pentru sugestia despre somn. */
+    lateNight: LateNight = LateNight.forAge(null),
+    /** Butoanele pentru prezentare, doar în debug, într-un meniu separat. */
     demo: ChildDemoActions? = null,
 ) {
     val gaze = rememberKitGaze()
+    var demoOpen by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalKitGaze provides gaze) {
         Column(
-            modifier = Modifier.fillMaxSize().kitGazeSource(gaze).verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize().kitGazeSource(gaze).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (!collectorEnabled) CollectorOffCard(onEnableCollector)
-            KitHero(collectorEnabled)
-            Text(
-                "Warren citește doar textul postărilor din TikTok, YouTube și Instagram. Nu face capturi de ecran " +
-                    "și nu citește mesaje. Postările nu pleacă de pe telefonul tău: părintele primește doar categorii și procente, criptate.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (collectorEnabled && aiEnabled) {
-                Text(
-                    "Analiza AI e pornită. Modelul rulează doar pe acest telefon.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ProtectionStatusCard(paired, collectorEnabled, lastSentAtMillis, onOpenParentView)
+            ProtectionStatusCard(paired, collectorEnabled, lastSentAtMillis, onOpenParentView, aiEnabled)
             SupportCard(onRequest, requestState, paired)
-            MoodCheckIn(mood, moodShared, onPickMood, onShareMood, young = false)
-            ChildStatsCard(stats, visibility)
-            DemoButtons(demo)
-            if (onParentSettings != null) {
-                TextButton(onClick = onParentSettings) { Text("Setări pentru părinte (cer PIN)") }
+            if (collectorEnabled) {
+                MoodCheckIn(mood, moodShared, onPickMood, onShareMood)
+                ChildStatsCard(stats, visibility, onOpenDetails = onOpenStats, lateNight = lateNight)
+            } else {
+                // Fără colectare, fețele și statisticile n-au sens: îi arătăm cum îl pornește.
+                CollectorOffCard(onEnableCollector)
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (demo != null) OutlinedButton(onClick = { demoOpen = true }) { Text("Demo") }
+                Spacer(Modifier.weight(1f))
+                if (onParentSettings != null) TextButton(onClick = onParentSettings) { Text("Setări pentru părinte") }
             }
         }
     }
-}
-
-/** Kit și starea lui Warren: treaz când citește, somnoros când e oprit. */
-@Composable
-private fun KitHero(collectorEnabled: Boolean) {
-    Row(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.large)
-            .padding(start = 8.dp, end = 18.dp, top = 12.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Kit(mood = if (collectorEnabled) KitMood.Calm else KitMood.Sleepy, size = 120.dp)
-        Column(Modifier.weight(1f).padding(bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                if (collectorEnabled) "Salut! Eu sunt Kit." else "Kit doarme acum.",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                if (collectorEnabled) "Warren rulează pe acest telefon. Stau aici ca să știi mereu asta."
-                else "Warren e instalat, dar nu citește nimic.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
+    if (demoOpen && demo != null) DemoMenu(demo, onClose = { demoOpen = false })
 }

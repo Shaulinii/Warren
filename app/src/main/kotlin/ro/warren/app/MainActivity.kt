@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,22 +22,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import ro.warren.model.Role
+import ro.warren.ui.PlayfulScreens
+import ro.warren.ui.WarrenBackground
 import ro.warren.ui.WarrenTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Tema e mereu luminoasă, deci și iconițele din bara de sus și de jos rămân închise la culoare,
+        // chiar dacă telefonul e pe modul întunecat. Altfel ar fi albe pe fundal deschis.
+        val lightBars = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = lightBars, navigationBarStyle = lightBars)
         val container = (application as WarrenApplication).container
         openChildFrom(intent)
         setContent {
             WarrenTheme {
-                Scaffold { padding ->
-                    Column(Modifier.padding(padding)) { WarrenNavigation(container) }
+                // Cerculețele calde din „Lumea lui Kit”, în spatele tuturor ecranelor.
+                WarrenBackground {
+                    Scaffold(containerColor = Color.Transparent) { padding ->
+                        Column(Modifier.padding(padding)) { WarrenNavigation(container) }
+                    }
                 }
             }
         }
@@ -78,41 +88,62 @@ private fun WarrenNavigation(container: AppContainer) {
     }
 
     val setupRole = pendingRole ?: role?.takeIf { !settings.hasParentPin() }
-    when {
-        setupRole != null -> CreatePinScreen(
-            role = setupRole,
-            onCreated = { pin ->
-                settings.setParentPin(pin)
-                settings.role = setupRole
-                role = setupRole
-                pendingRole = null
-                parentUnlocked = true
-            },
-            onCancel = { pendingRole = null; settings.role = null; role = null },
-        )
-        role == null -> RoleSelection { pendingRole = it }
-        role == Role.PARENT && !parentUnlocked -> UnlockScreen(
-            title = "Introdu PIN-ul",
-            subtitle = "Raportul despre copilul tău e protejat cu PIN-ul tău.",
-            attempts = container.pinAttempts,
-            check = settings::checkParentPin,
-            onUnlocked = { parentUnlocked = true },
-        )
-        !paired -> PairingFlow(role!!, container) { paired = true }
-        role == Role.PARENT -> ParentHome(
-            container,
-            onReset = {
-                container.parentHub.clear()
-                container.ai.setEnabled(false)
-                settings.reset()
-                role = null; parentUnlocked = false; paired = false
-            },
-        )
-        else -> ChildFlow(
-            container,
-            onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
-        )
+    val stage = when {
+        setupRole != null -> Stage.Setup(setupRole)
+        role == null -> Stage.ChooseRole
+        role == Role.PARENT && !parentUnlocked -> Stage.Locked
+        !paired -> Stage.Pairing(role!!)
+        role == Role.PARENT -> Stage.Parent
+        else -> Stage.Child
     }
+    // Fiecare pas al aplicației intră cu aceeași animație jucăușă (pop + fade).
+    PlayfulScreens(stage, depth = { it.depth }) { current ->
+        when (current) {
+            is Stage.Setup -> CreatePinScreen(
+                role = current.role,
+                onCreated = { pin ->
+                    settings.setParentPin(pin)
+                    settings.role = current.role
+                    role = current.role
+                    pendingRole = null
+                    parentUnlocked = true
+                },
+                onCancel = { pendingRole = null; settings.role = null; role = null },
+            )
+            Stage.ChooseRole -> RoleSelection { pendingRole = it }
+            Stage.Locked -> UnlockScreen(
+                title = "Introdu PIN-ul",
+                subtitle = "Raportul despre copilul tău e protejat cu PIN-ul tău.",
+                attempts = container.pinAttempts,
+                check = settings::checkParentPin,
+                onUnlocked = { parentUnlocked = true },
+            )
+            is Stage.Pairing -> PairingFlow(current.role, container) { paired = true }
+            Stage.Parent -> ParentHome(
+                container,
+                onReset = {
+                    container.parentHub.clear()
+                    container.ai.setEnabled(false)
+                    settings.reset()
+                    role = null; parentUnlocked = false; paired = false
+                },
+            )
+            Stage.Child -> ChildFlow(
+                container,
+                onReset = { container.ai.setEnabled(false); settings.reset(); role = null; parentUnlocked = false; paired = false },
+            )
+        }
+    }
+}
+
+/** Pașii aplicației, în ordine: alegerea rolului, PIN-ul, asocierea, apoi ecranul principal. */
+private sealed class Stage(val depth: Int) {
+    data object ChooseRole : Stage(0)
+    data class Setup(val role: Role) : Stage(1)
+    data object Locked : Stage(1)
+    data class Pairing(val role: Role) : Stage(2)
+    data object Parent : Stage(3)
+    data object Child : Stage(3)
 }
 
 /** Alegerea rolului, o singură dată, la prima pornire. */

@@ -65,13 +65,18 @@ internal fun ParentNotificationsScreen(
 @Composable
 private fun NotificationCard(notification: ParentNotification, now: Long, onClick: () -> Unit) {
     val colors = when {
+        // Ce a rezolvat părintele rămâne în istoric, dar liniștit, fără culoare.
+        notification.resolved -> CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         notification.severe -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
         notification.unread -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
         else -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     }
     Card(onClick = onClick, colors = colors, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InitialAvatar(notification.childName, size = 40.dp, alert = notification.unread, color = MaterialTheme.colorScheme.surface)
+            InitialAvatar(notification.childName, size = 40.dp, alert = notification.unread && !notification.resolved, color = MaterialTheme.colorScheme.surface)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -80,9 +85,18 @@ private fun NotificationCard(notification: ParentNotification, now: Long, onClic
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(ago(notification.atMillis, now), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        listOfNotNull(if (notification.resolved) "Rezolvat" else null, ago(notification.atMillis, now)).joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (notification.resolved) FontWeight.SemiBold else null,
+                        color = if (notification.resolved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(notification.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (notification.unread) FontWeight.Bold else FontWeight.Medium)
+                Text(
+                    notification.title + if (notification.count > 1) " · de ${notification.count} ori" else "",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (notification.unread && !notification.resolved) FontWeight.Bold else FontWeight.Medium,
+                )
                 Text(notification.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

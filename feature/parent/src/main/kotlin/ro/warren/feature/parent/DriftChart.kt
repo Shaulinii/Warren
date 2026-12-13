@@ -56,7 +56,7 @@ internal fun DriftChart(
         val driftStart = shares.size - driftDays
         if (driftDays > 0 && driftStart >= 0) {
             val start = (x(driftStart) - step / 2).coerceAtLeast(left)
-            drawRect(colors.error.copy(alpha = 0.08f), Offset(start, 0f), Size(size.width - start, chartHeight))
+            drawRect(colors.error.copy(alpha = 0.18f), Offset(start, 0f), Size(size.width - start, chartHeight))
         }
 
         // Tiparul normal.

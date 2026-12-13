@@ -22,6 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ro.warren.ui.ChunkyButton
 import ro.warren.ui.KidColors
+import ro.warren.ui.KidIcon
+import ro.warren.ui.KidIconView
 import ro.warren.ui.kit.Kit
 import ro.warren.ui.kit.KitMood
 
@@ -49,12 +51,14 @@ fun KitCalmScreen(
         Text("Hai să respirăm împreună", style = MaterialTheme.typography.titleLarge)
         BreathingCircle()
         ChunkyButton({ dial(context, CHILD_HELPLINE) }, KidColors.ApricotDeep, KidColors.Rust, height = 80.dp) {
-            Text(
-                "📞  Sună un adult",
-                style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            Row(
+                Modifier.align(Alignment.Center),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                KidIconView(KidIcon.Phone, size = 30.dp, color = Color.White)
+                Text("Sună un adult", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            }
         }
         Text(
             "Răspunde cineva bun, care ascultă copiii. E gratuit.",

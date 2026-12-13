@@ -1,10 +1,8 @@
 package ro.warren.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -43,47 +41,42 @@ object WarrenColors {
     val Tongue = Color(0xFFEE9F93)
 }
 
+/**
+ * Aceeași paletă caldă ca în „Lumea lui Kit” (fundal însorit, cer, mentă, soare), pentru toată aplicația,
+ * dar cu verdele Warren pentru butoane și tot ce e „normal”. Atenția rămâne caisă închisă, ca în grafice
+ * să se vadă clar diferența dintre o zi obișnuită și derivă.
+ */
 private val Light = lightColorScheme(
     primary = WarrenColors.Forest,
-    onPrimary = WarrenColors.Cream,
-    primaryContainer = WarrenColors.SagePale,
-    onPrimaryContainer = WarrenColors.Forest,
-    secondary = WarrenColors.SageDeep,
+    onPrimary = Color.White,
+    primaryContainer = KidColors.Mint,
+    onPrimaryContainer = KidColors.Plum,
+    secondary = KidColors.SkyDeep,
     onSecondary = Color.White,
-    secondaryContainer = WarrenColors.SagePale,
-    onSecondaryContainer = WarrenColors.Ink,
-    tertiaryContainer = WarrenColors.Butter,
-    onTertiaryContainer = WarrenColors.Ink,
-    background = WarrenColors.Oat,
-    surface = WarrenColors.Oat,
-    onBackground = WarrenColors.Ink,
-    onSurface = WarrenColors.Ink,
-    surfaceContainer = WarrenColors.OatDark,
-    surfaceVariant = WarrenColors.OatDark,
-    onSurfaceVariant = WarrenColors.InkSoft,
-    outline = Color(0xFF8C948F),
-    error = WarrenColors.Terracotta,
+    secondaryContainer = KidColors.Sky,
+    onSecondaryContainer = KidColors.Plum,
+    tertiaryContainer = KidColors.Sun,
+    onTertiaryContainer = KidColors.Plum,
+    background = KidColors.Sunlight,
+    surface = KidColors.Sunlight,
+    onBackground = KidColors.Plum,
+    onSurface = KidColors.Plum,
+    // Cardurile: hârtie caldă peste fundalul însorit, în loc de lila implicit din Material.
+    surfaceContainerLowest = KidColors.Paper,
+    surfaceContainerLow = KidColors.Paper,
+    surfaceContainer = KidColors.Paper,
+    surfaceContainerHigh = KidColors.Paper,
+    surfaceContainerHighest = KidColors.Paper,
+    surfaceBright = KidColors.Paper,
+    surfaceDim = KidColors.Sunlight,
+    surfaceVariant = Color(0xFFEDE0C8),
+    onSurfaceVariant = KidColors.PlumSoft,
+    outline = Color(0xFFB8A99A),
+    outlineVariant = Color(0xFFE6D9C6),
+    error = KidColors.Rust,
     onError = Color.White,
-    errorContainer = WarrenColors.CoralPale,
-    onErrorContainer = WarrenColors.CoralInk,
-)
-
-private val Dark = darkColorScheme(
-    primary = WarrenColors.Sage,
-    onPrimary = Color(0xFF0B3321),
-    background = Color(0xFF151A19),
-    surface = Color(0xFF151A19),
-    onBackground = Color(0xFFE6EBE8),
-    onSurface = Color(0xFFE6EBE8),
-    surfaceContainer = Color(0xFF202826),
-    surfaceVariant = Color(0xFF202826),
-    onSurfaceVariant = Color(0xFFAAB6AF),
-    outline = Color(0xFF5E6B64),
-    secondaryContainer = Color(0xFF2B4A3B),
-    onSecondaryContainer = WarrenColors.SagePale,
-    error = Color(0xFFF0B9A8),
-    errorContainer = Color(0xFF4A2A22),
-    onErrorContainer = WarrenColors.CoralPale,
+    errorContainer = Color(0xFFFCE3D4),
+    onErrorContainer = KidColors.Rust,
 )
 
 /** Colțuri rotunde, prietenoase. */
@@ -93,11 +86,11 @@ private val WarrenShapes = Shapes(
     large = RoundedCornerShape(28.dp),
 )
 
+/**
+ * Tema Warren, mereu luminoasă: aceeași pe toate telefoanele, oricare ar fi tema sistemului,
+ * ca demo-ul să arate la fel pe scenă.
+ */
 @Composable
 fun WarrenTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
-        shapes = WarrenShapes,
-        content = content,
-    )
+    MaterialTheme(colorScheme = Light, shapes = WarrenShapes, content = content)
 }

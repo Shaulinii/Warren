@@ -1,5 +1,6 @@
 package ro.warren.feature.parent
 
+import ro.warren.model.LateNight
 import ro.warren.model.ParentMessage
 import ro.warren.model.RiskCategory
 
@@ -17,6 +18,10 @@ data class ParentNotification(
     val unread: Boolean,
     /** Ce a cerut copilul el însuși, dacă notificarea vine de la un buton apăsat de el. */
     val request: ParentMessage.ChildRequest? = null,
+    /** De câte ori a venit același lucru în aceeași zi (vezi [forDisplay]). */
+    val count: Int = 1,
+    /** Părintele a marcat deja rezolvat ce anunța notificarea. */
+    val resolved: Boolean = false,
 )
 
 /** Profilul părintelui, așa cum îl arată ecranul de setări. */
@@ -39,4 +44,10 @@ class ParentAccountActions(
     val onReset: () -> Unit,
     /** Părintele a văzut lista de notificări: ce era necitit devine citit. */
     val onNotificationsSeen: () -> Unit,
+    /** Părintele a mutat ora târzie a unui copil; null înseamnă înapoi la recomandarea pentru vârstă. */
+    val onLateNightChange: (childId: String, rule: LateNight?) -> Unit = { _, _ -> },
+    /** Părintele a rezolvat ce cerea atenția (a vorbit cu copilul, a ajuns la el): nu mai apare în card și în listă. */
+    val onResolve: (childId: String, level: AttentionLevel, atMillis: Long) -> Unit = { _, _, _ -> },
+    /** Părintele a corectat vârsta copilului din profil. */
+    val onChildAgeChange: (childId: String, age: Int) -> Unit = { _, _ -> },
 )
