@@ -11,31 +11,22 @@ import ro.warren.model.ParentMessage
 fun ParentMessage.ChildRequest.parentTitle(childName: String): String = when (kind) {
     ChildRequestKind.HELP -> "$childName are nevoie de ajutor"
     ChildRequestKind.TALK -> "$childName vrea să vorbiți"
-    ChildRequestKind.MOOD -> "$childName ți-a spus cum se simte: ${mood?.emoji.orEmpty()} ${mood?.parentLabel.orEmpty()}".trimEnd()
+    ChildRequestKind.MOOD -> "$childName ți-a spus cum se simte: ${mood?.parentLabel.orEmpty()}".trimEnd()
 }
 
 fun ParentMessage.ChildRequest.parentBody(): String = when (kind) {
     ChildRequestKind.HELP ->
-        "A apăsat singur „Am nevoie de ajutor”. Sună-l sau du-te la el acum. Pe telefonul lui are și numerele 116 111 și 112."
+        "A apăsat singur „Am nevoie de ajutor”. Sună sau mergi la copil acum. Pe telefon are și numerele 116 111 și 112."
     ChildRequestKind.TALK ->
         "A apăsat „Vreau să vorbim”. Nu e o urgență: găsiți azi un moment liniștit, doar voi doi."
     ChildRequestKind.MOOD -> when (mood) {
-        ChildMood.SAD, ChildMood.ANGRY -> "A ales să-ți spună. Întreabă-l blând cum a fost ziua, fără să insiști."
+        ChildMood.SAD, ChildMood.ANGRY -> "A ales să-ți spună. Întreabă blând cum a fost ziua, fără să insiști."
         else -> "A ales să-ți spună. Un semn bun de încredere între voi."
     }
 }
 
 /** Cererea e urgentă: notificare cu prioritate mare și card colorat. */
 val ParentMessage.ChildRequest.urgent: Boolean get() = kind == ChildRequestKind.HELP
-
-val ChildMood.emoji: String
-    get() = when (this) {
-        ChildMood.GREAT -> "😄"
-        ChildMood.GOOD -> "🙂"
-        ChildMood.OK -> "😐"
-        ChildMood.SAD -> "😢"
-        ChildMood.ANGRY -> "😠"
-    }
 
 val ChildMood.parentLabel: String
     get() = when (this) {

@@ -140,8 +140,8 @@ internal fun ParentProfileScreen(
         val child = children.firstOrNull { it.id == id }
         if (child != null) {
             ConfirmDialog(
-                title = "Scoți profilul lui ${child.name}?",
-                text = "Nu mai primești rapoarte și alerte de la telefonul lui. Îl poți adăuga din nou cu un cod QR nou.",
+                title = "Scoți profilul: ${child.name}?",
+                text = "Nu mai primești rapoarte și alerte de la telefonul copilului. Poți adăuga profilul din nou cu un cod QR nou.",
                 confirm = "Scoate",
                 onDismiss = { removing = null },
                 onConfirm = { actions.onRemoveChild(id); removing = null },

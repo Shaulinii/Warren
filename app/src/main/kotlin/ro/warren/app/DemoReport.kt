@@ -4,7 +4,6 @@ import ro.warren.analysis.DailySummaries
 import ro.warren.analysis.SustainedDriftDetector
 import ro.warren.demo.DemoHistoryGenerator
 import ro.warren.feature.parent.ParentReport
-import ro.warren.feature.parent.ServerView
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.ContentItem
 import ro.warren.model.ParentMessage
@@ -52,23 +51,16 @@ private suspend fun AppContainer.buildSimulatedReport(
     val summaries = DailySummaries.of(items, zone)
     val (_, alerts) = detector.analyze(summaries, System.currentTimeMillis())
     val outgoing = listOf(ParentMessage.DailyReport(summaries)) + alerts.map { ParentMessage.Alert(it) }
-    val envelopes = outgoing.map { channel.sendFromChild(it) }
+    outgoing.forEach { channel.sendFromChild(it) }
 
     // ── Telefonul părintelui ──
     val received = channel.receiveOnParent(outgoing.size)
     val receivedSummaries = received.filterIsInstance<ParentMessage.DailyReport>().flatMap { it.summaries }
     val receivedAlerts = received.filterIsInstance<ParentMessage.Alert>().map { it.alert }
 
-    val sample = envelopes.last()
     return ParentReport(
         summaries = receivedSummaries,
         baseline = detector.buildBaseline(receivedSummaries),
         alerts = receivedAlerts,
-        serverView = ServerView(
-            pairId = sample.pairId,
-            messages = envelopes.size,
-            bytes = envelopes.sumOf { it.ciphertext.size },
-            sampleHex = sample.ciphertext.joinToString("") { "%02x".format(it) },
-        ),
     )
 }

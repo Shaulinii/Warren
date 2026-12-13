@@ -104,3 +104,12 @@ fun KidBackdrop(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Fundalul cald cu cerculețe, sub un ecran întreg. Folosit în toată aplicația, la orice vârstă și la părinte. */
+@Composable
+fun WarrenBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        KidBackdrop()
+        content()
+    }
+}

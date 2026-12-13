@@ -33,6 +33,7 @@ class FeedStatsTest {
         assertEquals(mapOf(Platform.TIKTOK to 3, Platform.YOUTUBE to 1, Platform.INSTAGRAM to 1), summary.platformCounts)
         assertEquals(3, summary.lateNightItems)
         assertEquals(0.6, summary.lateNightShare, 1e-9)
+        assertEquals(summary.totalItems, summary.hourCounts.sum())
     }
 
     private fun c(vararg topics: Topic, risk: RiskCategory? = null) =

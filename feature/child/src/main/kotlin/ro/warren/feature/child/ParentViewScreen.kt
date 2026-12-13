@@ -25,13 +25,31 @@ import kotlin.math.roundToInt
  * Jos, cifrele din ultimul raport, așa cum le vede părintele. Transparența e regula, nu excepția.
  */
 @Composable
-fun ParentViewScreen(stats: List<DailySummary>, lastSentAtMillis: Long, onBack: () -> Unit) {
+fun ParentViewScreen(
+    stats: List<DailySummary>,
+    lastSentAtMillis: Long,
+    onBack: () -> Unit,
+    /** Părintele a pornit analiza AI; o spunem și aici. */
+    aiEnabled: Boolean = false,
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextButton(onClick = onBack) { Text("← Înapoi") }
         Text("Ce vede părintele meu", style = MaterialTheme.typography.headlineMedium)
+        ListCard(
+            title = "Ce face Warren pe telefonul tău",
+            mark = "•",
+            items = listOfNotNull(
+                "Citește doar textul postărilor din TikTok, YouTube Shorts și Instagram Reels",
+                "Nu face capturi de ecran și nu citește mesaje",
+                "Postările nu pleacă de pe telefonul tău: le sortează aici, pe teme",
+                "Părintele primește doar categorii și procente, criptate",
+                if (aiEnabled) "Analiza AI e pornită. Modelul rulează doar pe acest telefon" else null,
+            ),
+            highlight = false,
+        )
         ListCard(
             title = "Părintele tău vede",
             mark = "✓",

@@ -10,7 +10,7 @@ import kotlin.math.ln
  * și stocarea (`core:data`), și analiza (`feature:analysis`), și ecranele care le afișează.
  */
 object FeedStats {
-    /** Noaptea târziu începe la ora asta... */
+    /** Ora implicită de la care noaptea e „târziu”, când nu știm vârsta; pe copil se alege cu [LateNight]... */
     const val LATE_NIGHT_FROM = 22
     /** ...și se termină la ora asta. */
     const val LATE_NIGHT_UNTIL = 6
@@ -55,9 +55,12 @@ object FeedStats {
             riskCounts = items.flatMap { it.classification.risks }.groupingBy { it }.eachCount(),
             topicCounts = items.flatMap { it.classification.topics }.groupingBy { it }.eachCount(),
             platformCounts = items.groupingBy { it.item.platform }.eachCount(),
-            lateNightItems = items.count { isLateNight(Instant.ofEpochMilli(it.item.seenAtMillis).atZone(zone).hour) },
+            lateNightItems = items.count { isLateNight(hourOf(it, zone)) },
             diversity = diversity(items.map { it.classification }),
+            hourCounts = IntArray(DailySummary.HOURS).also { counts -> items.forEach { counts[hourOf(it, zone)]++ } }.toList(),
         )
+
+    private fun hourOf(item: ClassifiedItem, zone: ZoneId): Int = Instant.ofEpochMilli(item.item.seenAtMillis).atZone(zone).hour
 
     /** Subiectele posibile: temele cunoscute plus categoriile de risc. */
     private val SUBJECTS = Topic.entries.size - 1 + RiskCategory.entries.size

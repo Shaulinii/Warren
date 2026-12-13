@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import ro.warren.model.RiskCategory
+import ro.warren.ui.PlayfulScreens
 import ro.warren.ui.kit.LocalKitGaze
 import ro.warren.ui.kit.kitGazeSource
 import ro.warren.ui.kit.rememberKitGaze
@@ -98,91 +99,94 @@ fun ParentHomeScreen(
     // Kit se uită după degetul părintelui pe orice ecran.
     val gaze = rememberKitGaze()
     CompositionLocalProvider(LocalKitGaze provides gaze) {
-        Column(Modifier.fillMaxSize().kitGazeSource(gaze)) {
-            when (overlay) {
-                ParentOverlay.NOTIFICATIONS -> {
-                    ParentNotificationsScreen(
-                        notifications = notifications,
-                        onBack = closeNotifications,
-                        onOpen = { notification ->
-                            closeNotifications()
-                            selectedChildId = notification.childId
-                            tab = ParentTab.HOME
-                        },
-                    )
-                    return@Column
-                }
-                ParentOverlay.PROFILE -> {
-                    ParentProfileScreen(
-                        account = account,
-                        children = children,
-                        actions = actions,
-                        onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
-                        onBack = { overlay = ParentOverlay.NONE },
-                    )
-                    return@Column
-                }
-                ParentOverlay.NONE -> Unit
-            }
-
-            ParentTopBar(
-                children = children,
-                selectedChild = selectedChild,
-                parentName = account.name,
-                unread = notifications.count { it.unread },
-                onSelectChild = { selectedChildId = it },
-                onAddChild = actions.onAddChild,
-                onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
-                onOpenProfile = { overlay = ParentOverlay.PROFILE },
-            )
-
-            Box(Modifier.weight(1f)) {
-                when (tab) {
-                    ParentTab.HOME -> if (selectedChild != null) {
-                        ChildReportScreen(
-                            child = selectedChild,
-                            loading = loading,
-                            onBack = { selectedChildId = null },
-                            onOpenAdvice = openAdvice,
-                            onLoadDemo = { onLoadDemo(selectedChild.id) },
-                            onClearDemo = if (selectedChild.demoLoaded) ({ onClearDemo(selectedChild.id) }) else null,
-                        )
-                    } else {
-                        ParentChildrenScreen(
-                            children = children,
-                            loading = loading,
-                            greeting = account.name,
-                            onSelectChild = { selectedChildId = it },
-                            onLoadDemo = onLoadDemo,
-                            onClearDemo = if (children.any { it.demoLoaded }) ({ onClearDemo(null) }) else null,
-                            onAddChild = actions.onAddChild,
-                        )
-                    }
-
-                    ParentTab.ADVICE -> ParentAdviceScreen(
-                        children = adviceChildren,
-                        selectedCategory = selectedCategory,
-                        onSelectCategory = { adviceCategoryName = it.name },
-                    )
-                }
-            }
-
-            NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
-                NavigationBarItem(
-                    selected = tab == ParentTab.HOME,
-                    onClick = {
-                        if (tab == ParentTab.HOME) selectedChildId = null
+        // Notificările și profilul intră peste tot cu o trecere jucăușă (pop + fade).
+        PlayfulScreens(overlay, Modifier.fillMaxSize().kitGazeSource(gaze), depth = { if (it == ParentOverlay.NONE) 0 else 1 }) { shown ->
+            when (shown) {
+                ParentOverlay.NOTIFICATIONS -> ParentNotificationsScreen(
+                    notifications = notifications,
+                    onBack = closeNotifications,
+                    onOpen = { notification ->
+                        closeNotifications()
+                        selectedChildId = notification.childId
                         tab = ParentTab.HOME
                     },
-                    icon = { HomeIcon() },
-                    label = { Text("Acasă") },
                 )
-                NavigationBarItem(
-                    selected = tab == ParentTab.ADVICE,
-                    onClick = { tab = ParentTab.ADVICE },
-                    icon = { AdviceIcon(hasAlert = defaultAlertCategory != null) },
-                    label = { Text("Sfaturi") },
+                ParentOverlay.PROFILE -> ParentProfileScreen(
+                    account = account,
+                    children = children,
+                    actions = actions,
+                    onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
+                    onBack = { overlay = ParentOverlay.NONE },
                 )
+                ParentOverlay.NONE -> Column(Modifier.fillMaxSize()) {
+                    ParentTopBar(
+                        children = children,
+                        selectedChild = selectedChild,
+                        parentName = account.name,
+                        unread = notifications.count { it.unread },
+                        onSelectChild = { selectedChildId = it },
+                        onAddChild = actions.onAddChild,
+                        onOpenNotifications = { overlay = ParentOverlay.NOTIFICATIONS },
+                        onOpenProfile = { overlay = ParentOverlay.PROFILE },
+                    )
+
+                    // Acasă → raportul unui copil → Sfaturi: fiecare ecran „sare” în față.
+                    PlayfulScreens(
+                        tab to selectedChild?.id,
+                        Modifier.weight(1f),
+                        depth = { (shownTab, childId) -> shownTab.ordinal * 2 + if (childId != null) 1 else 0 },
+                    ) { (shownTab, childId) ->
+                        val shownChild = childId?.let { id -> children.firstOrNull { it.id == id } }
+                        when (shownTab) {
+                            ParentTab.HOME -> if (shownChild != null) {
+                                ChildReportScreen(
+                                    child = shownChild,
+                                    loading = loading,
+                                    onBack = { selectedChildId = null },
+                                    onOpenAdvice = openAdvice,
+                                    onLoadDemo = { onLoadDemo(shownChild.id) },
+                                    onClearDemo = if (shownChild.demoLoaded) ({ onClearDemo(shownChild.id) }) else null,
+                                    onLateNightChange = { actions.onLateNightChange(shownChild.id, it) },
+                                    onResolve = { item -> item.atMillis?.let { actions.onResolve(shownChild.id, item.level, it) } },
+                                )
+                            } else {
+                                ParentChildrenScreen(
+                                    children = children,
+                                    loading = loading,
+                                    greeting = account.name,
+                                    onSelectChild = { selectedChildId = it },
+                                    onLoadDemo = onLoadDemo,
+                                    onClearDemo = if (children.any { it.demoLoaded }) ({ onClearDemo(null) }) else null,
+                                    onAddChild = actions.onAddChild,
+                                )
+                            }
+
+                            ParentTab.ADVICE -> ParentAdviceScreen(
+                                children = adviceChildren,
+                                selectedCategory = selectedCategory,
+                                onSelectCategory = { adviceCategoryName = it.name },
+                            )
+                        }
+                    }
+
+                    NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
+                        NavigationBarItem(
+                            selected = tab == ParentTab.HOME,
+                            onClick = {
+                                if (tab == ParentTab.HOME) selectedChildId = null
+                                tab = ParentTab.HOME
+                            },
+                            icon = { HomeIcon() },
+                            label = { Text("Acasă") },
+                        )
+                        NavigationBarItem(
+                            selected = tab == ParentTab.ADVICE,
+                            onClick = { tab = ParentTab.ADVICE },
+                            icon = { AdviceIcon(hasAlert = defaultAlertCategory != null) },
+                            label = { Text("Sfaturi") },
+                        )
+                    }
+                }
             }
         }
     }

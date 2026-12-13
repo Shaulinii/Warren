@@ -26,25 +26,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+
 import ro.warren.ui.ChunkyButton
 import ro.warren.ui.KidColors
+import ro.warren.ui.KidIcon
+import ro.warren.ui.KidIconView
 import ro.warren.ui.kit.Kit
 import ro.warren.ui.kit.KitMood
 
-private class StoryCard(val picture: String, val mood: KitMood, val title: String, val text: String)
+private class StoryCard(val picture: KidIcon, val mood: KitMood, val title: String, val text: String)
 
 private val Story = listOf(
     StoryCard(
-        "📖", KitMood.Curious, "Eu citesc doar titlurile",
+        KidIcon.Book, KitMood.Curious, "Eu citesc doar titlurile",
         "Când te uiți la clipuri, eu citesc doar ce scrie sub ele. Ca un bibliotecar care se uită la coperțile cărților.",
     ),
     StoryCard(
-        "🔒", KitMood.Calm, "Ce e al tău rămâne al tău",
+        KidIcon.Lock, KitMood.Calm, "Ce e al tău rămâne al tău",
         "Nu citesc mesajele tale și nu fac poze ecranului. Clipurile pe care le vezi nu pleacă de pe telefonul tău.",
     ),
     StoryCard(
-        "💛", KitMood.Happy, "Părinții tăi află puțin",
+        KidIcon.Heart, KitMood.Happy, "Părinții tăi află puțin",
         "Ei află doar dacă vezi prea multe lucruri triste sau urâte, nu ce anume. Și tu le poți spune oricând ceva, din butoanele mari.",
     ),
 )
@@ -66,7 +68,7 @@ fun KitStoryScreen(onDone: () -> Unit) {
         Box(
             Modifier.size(150.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(card.picture, fontSize = 76.sp) }
+        ) { KidIconView(card.picture, size = 72.dp, color = KidColors.ApricotDeep) }
         Text(card.title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Text(card.text, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Kit(mood = card.mood, size = 120.dp)
@@ -84,7 +86,7 @@ fun KitStoryScreen(onDone: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         ChunkyButton({ if (page < Story.lastIndex) page++ else onDone() }, KidColors.ApricotDeep, KidColors.Rust, height = 68.dp) {
             Text(
-                if (page < Story.lastIndex) "Mai departe  →" else "Am înțeles! 🎉",
+                if (page < Story.lastIndex) "Mai departe  →" else "Am înțeles!",
                 style = MaterialTheme.typography.titleLarge,
                 color = Color.White,
                 modifier = Modifier.align(Alignment.Center),

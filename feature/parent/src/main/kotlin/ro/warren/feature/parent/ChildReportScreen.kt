@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ro.warren.model.LateNight
 import ro.warren.model.RiskCategory
 import ro.warren.ui.kit.Kit
 import ro.warren.ui.kit.KitMood
@@ -34,7 +35,7 @@ import ro.warren.ui.label
 
 /**
  * Raportul personal al unui copil: timpul petrecut, aplicațiile urmărite,
- * alarma de derivă, graficul, obiceiurile, subiectele și dovada criptării.
+ * cardul cu tot ce cere atenția, graficul, obiceiurile și subiectele.
  */
 @Composable
 internal fun ChildReportScreen(
@@ -44,6 +45,10 @@ internal fun ChildReportScreen(
     onOpenAdvice: (RiskCategory) -> Unit,
     onLoadDemo: () -> Unit,
     onClearDemo: (() -> Unit)?,
+    /** Părintele a mutat ora târzie a copilului; null = înapoi la recomandarea pentru vârstă. */
+    onLateNightChange: (LateNight?) -> Unit = {},
+    /** Părintele a marcat rezolvat un rând din cardul de atenție. */
+    onResolve: (AttentionItem) -> Unit = {},
 ) {
     val report = child.report
     Column(
@@ -67,13 +72,21 @@ internal fun ChildReportScreen(
             }
         }
 
-        report?.requests?.lastOrNull()?.let { ChildRequestCard(it, child.name) }
+        // Tot ce cere atenția stă într-un singur card, sus; dacă nu e nimic, cardul liniștit.
+        val attention = child.attention()
+        if (attention.isNotEmpty()) {
+            AttentionCard(attention, onOpenAdvice, onResolve)
+        } else if (report != null && report.summaries.isNotEmpty()) {
+            CalmCard(report.goodMoodLine())
+        }
 
         if (report == null || report.summaries.isEmpty()) {
             EmptyChildReport(child.isDemo, loading, onLoadDemo)
         } else {
             ChildReportBody(
                 report = report,
+                child = child,
+                onLateNightChange = onLateNightChange,
                 onOpenAdvice = onOpenAdvice,
                 onClearDemo = if (!child.isDemo) onClearDemo else null,
                 clearModifier = Modifier.align(Alignment.CenterHorizontally),
@@ -85,6 +98,8 @@ internal fun ChildReportScreen(
 @Composable
 private fun ChildReportBody(
     report: ParentReport,
+    child: ParentChildProfile,
+    onLateNightChange: (LateNight?) -> Unit,
     onOpenAdvice: (RiskCategory) -> Unit,
     onClearDemo: (() -> Unit)?,
     clearModifier: Modifier,
@@ -99,19 +114,6 @@ private fun ChildReportBody(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
-    report.severeSignals.lastOrNull()?.let { signal ->
-        SevereSignalCard(signal)
-        FilledTonalButton(onClick = { onOpenAdvice(signal.category) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Vezi sfaturi pentru acest semnal →")
-        }
-    }
-
-    if (alert != null) {
-        DriftAlertCard(alert, onOpenAdvice = { onOpenAdvice(alert.category) })
-    } else {
-        CalmCard()
-    }
-
     ScreenTimeCard(usage)
 
     SectionCard("Cât din feed e despre ${category.label}") {
@@ -122,15 +124,19 @@ private fun ChildReportBody(
             driftDays = alert?.sustainedDays ?: 0,
         )
         Text(
-            "Linia punctată e tiparul lui normal" + (if (alert != null) ". Zona roșie sunt zilele de derivă." else "."),
+            "Linia punctată e tiparul obișnuit" + (if (alert != null) ". Zona colorată sunt zilele de derivă." else "."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
-    HabitsCard(ViewingHabits.from(report.summaries), showPlatforms = false)
+    HabitsCard(
+        ViewingHabits.from(report.summaries, child.lateNight),
+        showPlatforms = false,
+        recommendedLateNightHour = child.recommendedLateNightHour,
+        onChangeLateNight = onLateNightChange,
+    )
     TopicsCard(report.summaries)
-    report.serverView?.let { ServerViewCard(it) }
 
     if (onClearDemo != null) {
         TextButton(onClick = onClearDemo, modifier = clearModifier) {
@@ -143,58 +149,6 @@ private fun ChildReportBody(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun ScreenTimeCard(usage: ScreenTimeSummary) {
-    SectionCard("Timp petrecut și aplicații") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TimeMetric("Azi", formatDuration(usage.todayMinutes))
-            TimeMetric("7 zile", formatDuration(usage.weekTotalMinutes))
-            TimeMetric("Media/zi", formatDuration(usage.dailyAverageMinutes))
-        }
-        WeeklyTimeChart(
-            days = usage.last7Days,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp),
-        )
-        if (usage.byPlatform.isNotEmpty()) {
-            HorizontalDivider()
-            Text("Aplicații urmărite (7 zile)", style = MaterialTheme.typography.labelLarge)
-            val maxMinutes = usage.byPlatform.first().minutes.coerceAtLeast(1)
-            usage.byPlatform.forEach { app -> AppUsageRow(app, maxMinutes) }
-        }
-        Text(
-            "Estimat din activitatea în aplicațiile monitorizate.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun TimeMetric(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun AppUsageRow(app: AppUsage, maxMinutes: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(app.platform.label, Modifier.width(120.dp), style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.weight(1f)) {
-            Box(
-                Modifier
-                    .fillMaxWidth((app.minutes.toFloat() / maxMinutes).coerceIn(0.05f, 1f))
-                    .height(10.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), RoundedCornerShape(5.dp)),
-            )
-        }
-        Text("${formatDuration(app.minutes)} · ${percent(app.share)}", style = MaterialTheme.typography.labelMedium)
-    }
 }
 
 @Composable

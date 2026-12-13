@@ -7,4 +7,4 @@ Datele stau doar pe telefonul pe care au fost create. Stare: **funcțional**.
 
 ## `ParentProfileStore` (telefonul părintelui)
 
-Ține numele părintelui, copiii asociați (`pairId`, nume și vârstă), preferința pentru notificările de derivă și istoricul notificărilor (fără duplicate, cel mult 50). Perechea veche din `SettingsStore.pairId` devine automat primul copil, „Copilul meu”. Totul stă doar pe telefonul părintelui.
+Ține numele părintelui, copiii asociați (`pairId`, nume și vârstă), preferința pentru notificările de derivă, istoricul notificărilor (fără duplicate, cel mult 50), ora târzie aleasă pentru fiecare copil și ce a marcat părintele ca rezolvat (`handledAt`, `markHandled`). Perechea veche din `SettingsStore.pairId` devine automat primul copil, „Copilul meu”. Totul stă doar pe telefonul părintelui.

@@ -1,5 +1,6 @@
 package ro.warren.feature.parent
 
+import ro.warren.model.LateNight
 import ro.warren.model.Baseline
 import ro.warren.model.DailySummary
 import ro.warren.model.ParentMessage
@@ -14,8 +15,6 @@ data class ParentReport(
     val summaries: List<DailySummary>,
     val baseline: Baseline?,
     val alerts: List<WarrenAlert>,
-    /** Ce a trecut prin server ca să ajungă raportul aici, sau null dacă raportul nu a venit prin rețea. */
-    val serverView: ServerView? = null,
     /** Ce a cerut copilul el însuși (ajutor, o discuție, starea lui), cea mai recentă ultima. */
     val requests: List<ParentMessage.ChildRequest> = emptyList(),
 ) {
@@ -33,15 +32,6 @@ data class ParentReport(
         get() = alerts.filterIsInstance<WarrenAlert.SevereSignal>().sortedBy { it.createdAtMillis }
 }
 
-/** Ce a văzut serverul în drum: plicuri criptate, fără nimic lizibil. */
-data class ServerView(
-    val pairId: String,
-    val messages: Int,
-    val bytes: Int,
-    /** Unul dintre plicuri, în hexazecimal, exact cum l-a văzut serverul. */
-    val sampleHex: String,
-)
-
 /** Un copil conectat (sau profil exemplu pentru demo) afișat pe ecranul Acasă. */
 data class ParentChildProfile(
     val id: String,
@@ -51,4 +41,10 @@ data class ParentChildProfile(
     val isDemo: Boolean = false,
     /** Copil real peste care părintele a încărcat istoricul demo de 14 zile. */
     val demoLoaded: Boolean = false,
+    /** De la ce oră e „noaptea târziu” pentru copilul ăsta; o alege părintele. */
+    val lateNight: LateNight = LateNight.forAge(null),
+    /** Ora recomandată pentru vârsta lui, ca părintele să poată reveni la ea. */
+    val recommendedLateNightHour: Int = LateNight.OLDER_HOUR,
+    /** Ce a marcat părintele ca rezolvat: pentru fiecare fel, până la ce moment. */
+    val handled: Map<AttentionLevel, Long> = emptyMap(),
 )

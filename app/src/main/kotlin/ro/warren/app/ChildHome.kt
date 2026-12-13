@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import ro.warren.ai.AiState
+import ro.warren.model.LateNight
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildDemoActions
 import ro.warren.feature.child.ChildHomeScreen
@@ -25,6 +26,7 @@ internal fun ChildHome(
     stats: List<DailySummary>,
     onParentSettings: () -> Unit,
     onOpenParentView: () -> Unit,
+    onOpenStats: () -> Unit,
 ) {
     val context = LocalContext.current
     val aiState by container.ai.state.collectAsState()
@@ -41,6 +43,8 @@ internal fun ChildHome(
         onShareMood = requests::shareMood,
         lastSentAtMillis = container.settings.lastSentAtMillis,
         onOpenParentView = onOpenParentView,
+        onOpenStats = onOpenStats,
+        lateNight = LateNight.forAge(container.settings.childAge),
         stats = stats,
         visibility = container.settings.visibility,
         aiEnabled = aiState == AiState.Ready,

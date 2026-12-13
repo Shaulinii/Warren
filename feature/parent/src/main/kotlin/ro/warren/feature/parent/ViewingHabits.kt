@@ -1,6 +1,7 @@
 package ro.warren.feature.parent
 
 import ro.warren.model.DailySummary
+import ro.warren.model.LateNight
 import ro.warren.model.Platform
 
 /**
@@ -16,6 +17,8 @@ data class ViewingHabits(
     /** Între 0 și 1, null dacă nu știm. */
     val diversityNow: Double?,
     val diversityUsual: Double?,
+    /** Regula după care s-a numărat noaptea târzie; poate fi oprită de părinte. */
+    val lateNight: LateNight = LateNight.forAge(null),
 ) {
     /** Feed-ul s-a îngustat vizibil față de început. */
     val isNarrowing: Boolean
@@ -29,7 +32,12 @@ data class ViewingHabits(
         private const val NARROWING = 0.08
         private const val LATER = 0.10
 
-        fun from(summaries: List<DailySummary>, recentDays: Int = 3, usualDays: Int = 5): ViewingHabits {
+        fun from(
+            summaries: List<DailySummary>,
+            lateNight: LateNight = LateNight.forAge(null),
+            recentDays: Int = 3,
+            usualDays: Int = 5,
+        ): ViewingHabits {
             val days = summaries.sortedBy { it.date }
             val recent = days.takeLast(recentDays)
             // „De obicei” are sens doar dacă primele zile nu se suprapun cu ultimele.
@@ -40,15 +48,16 @@ data class ViewingHabits(
                     .map { p -> p to recent.sumOf { it.platformCounts[p] ?: 0 }.toDouble() / recentTotal.coerceAtLeast(1) }
                     .filter { it.second > 0 }
                     .sortedByDescending { it.second },
-                lateNightNow = lateNightShare(recent),
-                lateNightUsual = usual?.let(::lateNightShare),
+                lateNightNow = lateNightShare(recent, lateNight),
+                lateNightUsual = usual?.let { lateNightShare(it, lateNight) },
                 diversityNow = averageDiversity(recent),
                 diversityUsual = usual?.let(::averageDiversity),
+                lateNight = lateNight,
             )
         }
 
-        private fun lateNightShare(days: List<DailySummary>): Double =
-            days.sumOf { it.lateNightItems }.toDouble() / days.sumOf { it.totalItems }.coerceAtLeast(1)
+        private fun lateNightShare(days: List<DailySummary>, rule: LateNight): Double =
+            days.sumOf { it.lateNightItems(rule) }.toDouble() / days.sumOf { it.totalItems }.coerceAtLeast(1)
 
         private fun averageDiversity(days: List<DailySummary>): Double? =
             days.mapNotNull { it.diversity }.takeIf { it.isNotEmpty() }?.average()

@@ -4,15 +4,16 @@
 
 Vârsta vine din codul QR, aleasă de părinte când adaugă copilul. `AgeTier.fromAge` decide: sub 11 ani `YOUNG`, altfel `TEEN` (și când vârsta lipsește).
 
-- **Sub 11 ani: „Lumea lui Kit”** (`YoungHomeScreen`, în `KidTheme` din core:ui). Kit vorbește la persoana I dintr-un balon (`SpeechBubble`). Are trei butoane mari: „Am nevoie de ajutor”, „Vreau să vorbim” și „Cum mă simt azi?”. Pastila „Ce fac eu pe telefonul tău?” deschide `KitStoryScreen`, confidențialitatea explicată în 3 cartonașe. „Am nevoie de ajutor” și semnalele grave deschid `KitCalmScreen`: Kit calm, respirație și un singur buton mare, „Sună un adult” (116 111), plus 112 mai mic.
+- **Sub 11 ani: „Lumea lui Kit”** (`YoungHomeScreen`, în `KidTheme` din core:ui), pentru copii care abia învață să citească. Ecranul e fix, fără derulare. Sus, Kit vorbește dintr-un balon de înălțime fixă (`SpeechBubble`); dedesubt e camera lui (`KitRoom`), unde Kit pornește din mijlocul covorului, ca la un animăluț de jucărie: frecat cu degetul, Kit zâmbește și urcă inimioare; ținut apăsat, se ridică și se mută prin cameră; mâncarea de pe raft (morcov, măr, salată, desenate în `KitFood`) se trage până la el și o mănâncă. Gesturile sunt în `KitRoomParts.kt`. Kit întreabă în balon „Cum te simți azi?”, cu cinci fețe desenate (`MoodFace`); fața aleasă pleacă direct la părinte, fără întrebare, pentru că la vârsta asta copilul nu cântărește singur ce să împărtășească. Jos sunt două butoane mari cu iconiță și un cuvânt, „Ajutor” și „Vorbim” (`YoungControls.kt`), cartea care deschide `KitStoryScreen` (confidențialitatea în 3 cartonașe) și, în debug, butonul „Demo”, care deschide acțiunile de prezentare într-o fereastră separată. „Ajutor” și semnalele grave deschid `KitCalmScreen`: Kit calm, respirație și un singur buton mare, „Sună un adult” (116 111), plus 112 mai mic. Fără emoji: iconițele și fețele sunt desenate.
 - **De la 11 ani: designul calm** (`ChildHomeScreen`), descris mai jos.
 
 ## Ce are copilul, în ambele variante
 
 - `SupportCard`: „Am nevoie de ajutor” și „Vreau să vorbim” trimit părintelui un `ParentMessage.ChildRequest`, criptat, prin releu. Starea trimiterii e în `ChildRequestState`. Sub ele sunt 116 111 și 112.
-- `MoodCheckIn`: cinci emoji. Starea rămâne pe telefon; pleacă la părinte doar dacă copilul apasă „Spune-i părintelui”.
-- `ProtectionStatusCard`: asociat, ce citește acum, când a plecat ultimul raport criptat. Duce la `ParentViewScreen`, „Ce vede părintele meu”: ce vede și ce nu vede niciodată.
-- `ChildStatsCard`, sub titlul „Săptămâna ta”, doar la 11+.
+- `MoodCheckIn` (de la 11 ani): cinci fețe desenate. Starea rămâne pe telefon; pleacă la părinte doar dacă copilul apasă „Trimite-i”.
+- Ecranul de la 11 ani e fix, fără derulare. Butonul „Demo” (doar în debug) deschide acțiunile de prezentare într-o fereastră separată, iar „Setări pentru părinte” cere PIN-ul.
+- `ProtectionStatusCard`: Kit și „Ce face Warren acum”, în rânduri scurte: asociat, citește doar textul postărilor, fără capturi și mesaje, când a plecat ultimul raport criptat. Butonul „i” deschide `ParentViewScreen`, „Ce vede părintele meu”: ce face Warren pe telefon, ce vede părintele și ce nu vede niciodată.
+- `ChildStatsCard`, sub titlul „Săptămâna ta”, doar la 11+. Pe ecranul principal arată doar sugestia; „Detalii” deschide `ChildStatsScreen`, cu platformele și temele. Sugestia despre somn folosește ora târzie pentru vârsta copilului.
 - Fără limite de timp și fără blocarea aplicațiilor.
 
 ## Ecranele
@@ -27,7 +28,7 @@ Vârsta vine din codul QR, aleasă de părinte când adaugă copilul. `AgeTier.f
 - Sugestia (`suggestion` din `TodayCards.kt`) **nu laudă și nu încurajează derularea**. În ordine: atenționează la ore târzii, la mult timp (peste 120 de postări pe zi), la o categorie de risc prea prezentă sau la un feed îngust; altfel spune „Nimic de semnalat azi.” Testele din `SuggestionTest` interzic formulări ca „continuă” sau „ține-o”.
 - `CollectorOffCard` apare sus, cu roșu, când serviciul de accesibilitate nu rulează: explică drumul din setări și are buton spre ele. Apare și în setările părintelui, ca să nu pară că setările au efect.
 - `AiSettingCard` e comutatorul pentru analiza AI, în setările părintelui: descărcarea modelului (doar pe Wi-Fi), progresul și erorile. Când analiza e pornită, ecranul copilului spune asta.
-- Setările blocate cu PIN-ul părintelui (`ParentSettingsScreen`): se deschid doar după PIN și permit alegerea vizibilității și resetarea. Vârsta se alege la asociere, pe telefonul părintelui.
+- Setările blocate cu PIN-ul părintelui (`ParentSettingsScreen`): se deschid doar după PIN și permit alegerea vizibilității, cu un slider în trei trepte (Nimic · Sugestii · Tot), și resetarea. Vârsta se alege la asociere, pe telefonul părintelui.
 
 ## Cum ajunge un semnal grav la ecranul de criză
 

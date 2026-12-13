@@ -10,11 +10,23 @@ data class DailySummary(
     val topicCounts: Map<Topic, Int>,
     /** Câte postări au venit din fiecare platformă. */
     val platformCounts: Map<Platform, Int> = emptyMap(),
-    /** Câte postări au fost văzute noaptea târziu, vezi [FeedStats.isLateNight]. */
+    /** Câte postări au fost văzute noaptea târziu, după ora implicită [FeedStats.LATE_NIGHT_FROM]. */
     val lateNightItems: Int = 0,
     /** Cât de variat a fost feed-ul, între 0 și 1, sau null dacă nu știm. Vezi [FeedStats.diversity]. */
     val diversity: Double? = null,
+    /**
+     * Câte postări au fost văzute în fiecare oră a zilei, de la 0 la 23. Tot doar numere: din ele,
+     * părintele își alege singur de la ce oră e „prea târziu” ([LateNight]). Gol în rapoartele vechi.
+     */
+    val hourCounts: List<Int> = emptyList(),
 ) {
+    /** Câte postări au fost văzute noaptea târziu după regula [rule]. Rapoartele vechi, fără ore, rămân la ora implicită. */
+    fun lateNightItems(rule: LateNight): Int = when {
+        !rule.enabled -> 0
+        hourCounts.size == HOURS -> hourCounts.indices.filter(rule::contains).sumOf { hourCounts[it] }
+        else -> lateNightItems
+    }
+
     /** Ce parte din feed-ul zilei a ținut de [category], între 0 și 1. */
     fun riskShare(category: RiskCategory): Double =
         if (totalItems == 0) 0.0 else (riskCounts[category] ?: 0).toDouble() / totalItems
@@ -22,6 +34,11 @@ data class DailySummary(
     /** Ce parte din postările zilei au fost văzute noaptea târziu, între 0 și 1. */
     val lateNightShare: Double
         get() = if (totalItems == 0) 0.0 else lateNightItems.toDouble() / totalItems
+
+    companion object {
+        /** Câte ore are [hourCounts]. */
+        const val HOURS = 24
+    }
 }
 
 /** Tiparul normal al copilului, construit din primele zile de utilizare. */

@@ -8,16 +8,6 @@ enum class RequestStatus { SENDING, SENT, FAILED }
 
 data class ChildRequestState(val kind: ChildRequestKind, val status: RequestStatus)
 
-/** Fețele pentru starea zilei, pe înțelesul copilului. Rămân pe telefon dacă nu le trimite el. */
-internal val ChildMood.emoji: String
-    get() = when (this) {
-        ChildMood.GREAT -> "😄"
-        ChildMood.GOOD -> "🙂"
-        ChildMood.OK -> "😐"
-        ChildMood.SAD -> "😢"
-        ChildMood.ANGRY -> "😠"
-    }
-
 internal val ChildMood.childLabel: String
     get() = when (this) {
         ChildMood.GREAT -> "Super"

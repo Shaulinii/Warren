@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ro.warren.model.ClassifiedItem
 import ro.warren.model.DailySummary
+import ro.warren.model.LateNight
 import ro.warren.model.Topic
 import ro.warren.ui.label
 
@@ -28,11 +29,18 @@ private const val MIN_LATE_NIGHT_ITEMS = 10
  * Warren nu laudă și nu încurajează derularea: fie atenționează (ore târzii, mult timp,
  * o categorie de risc prea prezentă [riskHint], un feed îngust), fie rămâne neutru.
  */
-internal fun suggestion(today: DailySummary?, riskHint: String? = null): String {
+internal fun suggestion(
+    today: DailySummary?,
+    riskHint: String? = null,
+    /** Ora târzie pentru vârsta copilului. */
+    lateNight: LateNight = LateNight.forAge(null),
+): String {
     val diversity = today?.diversity
+    val lateItems = today?.lateNightItems(lateNight) ?: 0
     return when {
-        today != null && today.lateNightItems >= MIN_LATE_NIGHT_ITEMS && today.lateNightShare >= 0.3 ->
-            "Ai derulat mult seara târziu. Somnul contează: încearcă să lași telefonul după ora 22."
+        today != null && lateNight.fromHour != null && lateItems >= MIN_LATE_NIGHT_ITEMS &&
+            lateItems.toDouble() / today.totalItems.coerceAtLeast(1) >= 0.3 ->
+            "Ai derulat mult seara târziu. Somnul contează: încearcă să lași telefonul după ora ${lateNight.fromHour}."
         today != null && today.totalItems >= LONG_SCROLL_ITEMS ->
             "Ai derulat mult azi. Poate e un moment bun pentru o pauză."
         riskHint != null -> riskHint

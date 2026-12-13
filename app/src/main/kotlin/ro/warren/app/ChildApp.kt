@@ -22,18 +22,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ro.warren.collector.CollectorStatus
 import ro.warren.feature.child.ChildRequestState
+import ro.warren.feature.child.ChildStatsScreen
 import ro.warren.feature.child.KitCalmScreen
 import ro.warren.feature.child.KitStoryScreen
 import ro.warren.feature.child.ParentSettingsScreen
 import ro.warren.feature.child.ParentViewScreen
 import ro.warren.feature.child.RequestStatus
 import ro.warren.feature.child.YoungHomeScreen
+import ro.warren.ai.AiState
 import ro.warren.model.AgeTier
 import ro.warren.model.ChildMood
 import ro.warren.model.ChildRequestKind
 import ro.warren.model.DailySummary
 import ro.warren.ui.KidBackdrop
 import ro.warren.ui.KidTheme
+import ro.warren.ui.PlayfulScreens
 import java.time.LocalDate
 
 /**
@@ -50,59 +53,70 @@ internal fun ChildFlow(container: AppContainer, onReset: () -> Unit) {
     BackHandler(enabled = screen != ChildScreen.HOME) { screen = ChildScreen.HOME }
     val home = { screen = ChildScreen.HOME }
 
-    when (screen) {
-        ChildScreen.HOME -> when (tier) {
-            AgeTier.YOUNG -> KidWorld {
-                val context = LocalContext.current
-                YoungHomeScreen(
-                    collectorEnabled = rememberCollectorEnabled(),
-                    onEnableCollector = { CollectorStatus.openSettings(context) },
-                    paired = container.settings.isPaired,
-                    onRequest = { kind ->
-                        requests.send(kind)
-                        if (kind == ChildRequestKind.HELP) screen = ChildScreen.HELP
-                    },
-                    requestState = requests.state,
-                    mood = requests.mood,
-                    moodShared = requests.moodShared,
-                    onPickMood = requests::pickMood,
-                    onShareMood = requests::shareMood,
-                    onOpenStory = { screen = ChildScreen.STORY },
+    // Trecerea jucăușă între ecrane: PIN-ul și setările sunt „mai adânc” decât acasă.
+    PlayfulScreens(screen, depth = { if (it == ChildScreen.HOME) 0 else if (it == ChildScreen.SETTINGS) 2 else 1 }) { current ->
+        when (current) {
+            ChildScreen.HOME -> when (tier) {
+                AgeTier.YOUNG -> KidWorld {
+                    val context = LocalContext.current
+                    YoungHomeScreen(
+                        collectorEnabled = rememberCollectorEnabled(),
+                        onEnableCollector = { CollectorStatus.openSettings(context) },
+                        paired = container.settings.isPaired,
+                        onRequest = { kind ->
+                            requests.send(kind)
+                            if (kind == ChildRequestKind.HELP) screen = ChildScreen.HELP
+                        },
+                        requestState = requests.state,
+                        mood = requests.mood,
+                        moodShared = requests.moodShared,
+                        onPickMood = requests::pickMood,
+                        onShareMood = requests::shareMood,
+                        onOpenStory = { screen = ChildScreen.STORY },
+                        onParentSettings = { screen = ChildScreen.UNLOCK },
+                        demo = rememberDemoActions(container),
+                    )
+                }
+                AgeTier.TEEN -> ChildHome(
+                    container,
+                    requests = requests,
+                    stats = stats,
                     onParentSettings = { screen = ChildScreen.UNLOCK },
-                    demo = rememberDemoActions(container),
+                    onOpenParentView = { screen = ChildScreen.PARENT_VIEW },
+                    onOpenStats = { screen = ChildScreen.STATS },
                 )
             }
-            AgeTier.TEEN -> ChildHome(
-                container,
-                requests = requests,
-                stats = stats,
-                onParentSettings = { screen = ChildScreen.UNLOCK },
-                onOpenParentView = { screen = ChildScreen.PARENT_VIEW },
+            ChildScreen.STORY -> KidWorld { KitStoryScreen(onDone = home) }
+            ChildScreen.HELP -> KidWorld { KitCalmScreen(onClose = home, requestState = requests.state) }
+            ChildScreen.PARENT_VIEW -> {
+                val aiState by container.ai.state.collectAsState()
+                ParentViewScreen(stats, container.settings.lastSentAtMillis, onBack = home, aiEnabled = aiState == AiState.Ready)
+            }
+            ChildScreen.STATS -> ChildStatsScreen(
+                stats, container.settings.visibility, onBack = home,
+                lateNight = ro.warren.model.LateNight.forAge(container.settings.childAge),
             )
-        }
-        ChildScreen.STORY -> KidWorld { KitStoryScreen(onDone = home) }
-        ChildScreen.HELP -> KidWorld { KitCalmScreen(onClose = home, requestState = requests.state) }
-        ChildScreen.PARENT_VIEW -> ParentViewScreen(stats, container.settings.lastSentAtMillis, onBack = home)
-        ChildScreen.UNLOCK -> UnlockScreen(
-            title = "PIN-ul părintelui",
-            subtitle = "Setările Warren de pe acest telefon se schimbă doar cu PIN-ul părintelui.",
-            attempts = container.pinAttempts,
-            check = container.settings::checkParentPin,
-            onUnlocked = { screen = ChildScreen.SETTINGS },
-            onCancel = home,
-        )
-        ChildScreen.SETTINGS -> {
-            val context = LocalContext.current
-            var visibility by remember { mutableStateOf(container.settings.visibility) }
-            ParentSettingsScreen(
-                collectorEnabled = rememberCollectorEnabled(),
-                onEnableCollector = { CollectorStatus.openSettings(context) },
-                onReset = onReset,
-                onBack = home,
-                visibility = visibility,
-                onVisibilityChange = { container.settings.visibility = it; visibility = it },
-                aiSetting = { AiSetting(container) },
+            ChildScreen.UNLOCK -> UnlockScreen(
+                title = "PIN-ul părintelui",
+                subtitle = "Setările Warren de pe acest telefon se schimbă doar cu PIN-ul părintelui.",
+                attempts = container.pinAttempts,
+                check = container.settings::checkParentPin,
+                onUnlocked = { screen = ChildScreen.SETTINGS },
+                onCancel = home,
             )
+            ChildScreen.SETTINGS -> {
+                val context = LocalContext.current
+                var visibility by remember { mutableStateOf(container.settings.visibility) }
+                ParentSettingsScreen(
+                    collectorEnabled = rememberCollectorEnabled(),
+                    onEnableCollector = { CollectorStatus.openSettings(context) },
+                    onReset = onReset,
+                    onBack = home,
+                    visibility = visibility,
+                    onVisibilityChange = { container.settings.visibility = it; visibility = it },
+                    aiSetting = { AiSetting(container) },
+                )
+            }
         }
     }
 }
@@ -116,7 +130,7 @@ private fun KidWorld(content: @Composable () -> Unit) = KidTheme {
     }
 }
 
-private enum class ChildScreen { HOME, UNLOCK, SETTINGS, STORY, PARENT_VIEW, HELP }
+private enum class ChildScreen { HOME, UNLOCK, SETTINGS, STORY, PARENT_VIEW, STATS, HELP }
 
 /** Butoanele copilului spre părinte și starea zilei. Trimiterea trece prin releu, criptată. */
 @Stable

@@ -52,17 +52,24 @@ internal fun ParentChildrenScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            if (greeting.isBlank()) "Copiii tăi" else "Bună, $greeting! Copiii tăi",
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Text(
-            "Apasă pe un copil pentru raportul complet.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Un singur Kit, în antet, nu pe cardul vreunui copil: toți copiii arată la fel.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    if (greeting.isBlank()) "Copiii tăi" else "Bună, $greeting! Copiii tăi",
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                Text(
+                    "Apasă pe un copil pentru raportul complet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Kit(mood = KitMood.Calm, size = 84.dp)
+        }
 
-        children.forEach { child ->
+        // Cel care are nevoie mai mult de părinte e primul. La egalitate rămâne ordinea obișnuită.
+        children.sortedBy { it.topAttention()?.ordinal ?: Int.MAX_VALUE }.forEach { child ->
             ChildSummaryCard(
                 child = child,
                 loading = loading,
@@ -148,15 +155,11 @@ private fun ChildSummaryCard(
                     )
                 }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Kit(mood = KitMood.Curious, size = 72.dp)
-                    Text(
-                        "Telefonul copilului nu a trimis încă activitate. După câteva clipuri vizionate sau cu datele demo, raportul apare aici.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Text(
+                    "Telefonul copilului nu a trimis încă activitate. După câteva clipuri vizionate sau cu datele demo, raportul apare aici.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (!child.isDemo) {
                     Button(onClick = onLoadDemo, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,54 +169,6 @@ private fun ChildSummaryCard(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ChildCardHeader(child: ParentChildProfile, report: ParentReport?) {
-    val (statusLabel, isAlert) = when {
-        report?.severeSignals?.isNotEmpty() == true -> "Semnal grav" to true
-        report?.driftAlert != null -> "Derivă detectată" to true
-        report != null && report.summaries.isNotEmpty() -> "Ca de obicei" to false
-        else -> "Aștept date" to false
-    }
-    val badgeBg = when {
-        isAlert -> MaterialTheme.colorScheme.errorContainer
-        report != null && report.summaries.isNotEmpty() -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val badgeText = when {
-        isAlert -> MaterialTheme.colorScheme.onErrorContainer
-        report != null && report.summaries.isNotEmpty() -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = child.name.firstOrNull()?.uppercaseChar()?.toString() ?: "C",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            Text(child.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(child.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Surface(color = badgeBg, shape = RoundedCornerShape(999.dp)) {
-            Text(
-                text = statusLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = badgeText,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
         }
     }
 }

@@ -121,17 +121,15 @@ internal fun ParentTopBar(
     }
 }
 
-/** Starea scurtă a copilului, aceeași ca pe cardul din lista copiilor. */
+/** Starea scurtă a copilului: cel mai urgent lucru din cardul de atenție, altfel liniștit. */
 internal val ParentChildProfile.statusLabel: String
-    get() = when {
-        report?.severeSignals?.isNotEmpty() == true -> "Semnal grav"
-        report?.driftAlert != null -> "Derivă detectată"
+    get() = topAttention()?.shortLabel ?: when {
         report != null && report.summaries.isNotEmpty() -> if (isDemo) "Ca de obicei · demo" else "Ca de obicei"
         else -> "Aștept date"
     }
 
 internal val ParentChildProfile.hasAlert: Boolean
-    get() = report?.severeSignals?.isNotEmpty() == true || report?.driftAlert != null
+    get() = topAttention() != null
 
 @Composable
 internal fun InitialAvatar(

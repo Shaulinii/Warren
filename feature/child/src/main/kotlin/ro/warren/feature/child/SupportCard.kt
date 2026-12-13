@@ -12,9 +12,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -33,7 +32,7 @@ fun SupportCard(
 ) {
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Ai nevoie de cineva?", style = MaterialTheme.typography.titleMedium)
             if (paired) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -57,19 +56,16 @@ fun SupportCard(
                 )
                 HorizontalDivider()
             }
-            Helpline("Telefonul Copilului", "116 111 · gratuit, oricând", onDial = { dial(context, CHILD_HELPLINE) })
-            Helpline("Urgență", "112 · dacă ești în pericol acum", onDial = { dial(context, EMERGENCY) })
+            // Numerele de ajutor, pe un singur rând, ca ecranul să încapă fără derulare.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { dial(context, CHILD_HELPLINE) }, modifier = Modifier.weight(1f)) { Text("Sună 116 111") }
+                FilledTonalButton(onClick = { dial(context, EMERGENCY) }, modifier = Modifier.weight(1f)) { Text("Sună 112") }
+            }
+            Text(
+                "116 111: Telefonul Copilului, gratuit, oricând. 112: dacă ești în pericol acum.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-    }
-}
-
-@Composable
-private fun Helpline(title: String, detail: String, onDial: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        TextButton(onClick = onDial) { Text("Sună") }
     }
 }
