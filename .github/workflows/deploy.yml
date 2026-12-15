@@ -1,0 +1,80 @@
+# Build + deploy pentru pagina de prezentare warren.otnielcodes.com. Adaptat din otnielcodes-infra/templates.
+#
+# Rulează doar pe ramura `production`, într-un singur job, în environment-ul `production`:
+#   - doar Oti404 poate face push pe `production` (regula de protecție a ramurii);
+#   - environment-ul dă secretele doar job-urilor de pe `production` și cere aprobarea lui Oti404 la fiecare rulare.
+#
+# Repo-ul e în organizația Shaulinii, dar serverul acceptă doar imagini ghcr.io/oti404/warren-*,
+# așa că imaginea se publică cu un token al lui Oti404, nu cu GITHUB_TOKEN.
+#
+# Secrete în environment-ul `production` (Settings → Environments → production):
+#   GHCR_TOKEN           token clasic al lui Oti404, doar cu write:packages
+#   DEPLOY_HOST          IP-ul serverului
+#   DEPLOY_SSH_KEY       cheia privată CI a proiectului (cea publică e în infra/deploy/authorized_keys)
+#   DEPLOY_KNOWN_HOSTS   linia ssh-keyscan verificată a serverului
+name: Deploy
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/oti404/warren-frontend
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/production'
+    runs-on: ubuntu-24.04-arm
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: Oti404
+          password: ${{ secrets.GHCR_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Deploy pe server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for v in DEPLOY_HOST DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!v}" ] || { echo "::error::Lipsește secretul $v"; exit 1; }
+          done
+          # Secretele copiate de pe Windows pot avea \r (CRLF) sau un newline la final: le curățăm.
+          host=$(printf '%s' "$DEPLOY_HOST" | tr -d '[:space:]')
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' | sed '/^[[:space:]]*$/d' > ~/.ssh/known_hosts
+          echo "DEPLOY_HOST: ${#host} caractere · known_hosts: $(wc -l < ~/.ssh/known_hosts) linie(i)"
+          ssh-keygen -lf ~/.ssh/known_hosts \
+            || { echo "::error::DEPLOY_KNOWN_HOSTS nu conține o linie validă. Pune linia din otnielcodes-infra/ssh/known_hosts."; exit 1; }
+          ssh-keygen -F "$host" -f ~/.ssh/known_hosts > /dev/null \
+            || { echo "::error::DEPLOY_KNOWN_HOSTS nu conține cheia pentru DEPLOY_HOST."; exit 1; }
+          # Serverul decide proiectul (din cheie); noi trimitem doar SHA-ul și compose-ul.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "deploy@$host" "$GITHUB_SHA" < docker-compose.yml
