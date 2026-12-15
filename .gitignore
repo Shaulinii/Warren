@@ -17,3 +17,6 @@ Thumbs.db
 *.jks
 *.keystore
 keystore.properties
+
+# Media: fișierele de lucru ale video-ului (cadre, profiluri Chrome, stem-uri audio)
+media/work/

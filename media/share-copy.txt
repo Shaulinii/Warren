@@ -1,0 +1,1 @@
+Warren: o aplicație Android care îi arată părintelui când feed-ul copilului de pe TikTok, YouTube Shorts sau Instagram Reels alunecă spre conținut îngrijorător. Analiza se face pe telefonul copilului, iar serverul vede doar plicuri criptate end-to-end. Construită în echipă de cinci oameni, la hackathon.
