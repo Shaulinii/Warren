@@ -1,154 +1,70 @@
 # Warren
 
-Warren îi ajută pe părinți să observe când feed-ul copilului lor pe TikTok, Instagram sau YouTube începe să alunece spre conținut îngrijorător. Nu citește mesaje, nu face capturi de ecran și nu trimite datele brute nicăieri: analiza se face pe telefonul copilului, iar părintele primește doar tendințe și alerte criptate.
+**Îi arătăm părintelui când feed-ul copilului alunecă, fără să-i citim telefonul.**
 
-## Cuprins
+Aplicație Android construită la un hackathon, de o echipă de cinci oameni. Warren observă cum se schimbă în timp feed-ul unui copil pe TikTok, YouTube Shorts și Instagram Reels și îl anunță pe părinte doar când apare o derivă susținută spre conținut îngrijorător. Datele brute nu pleacă niciodată de pe telefonul copilului.
 
-- [Cum funcționează](#cum-funcționează)
-- [Funcționalități](#funcționalități)
-  - [Bază și configurare](#bază-și-configurare)
-  - [Colectarea datelor](#colectarea-datelor-pe-telefonul-copilului)
-  - [Analiză](#analiză)
-  - [Pentru părinte](#pentru-părinte)
-  - [Pentru copil](#pentru-copil)
-  - [Confidențialitate](#confidențialitate)
-- [Model de finanțare](#model-de-finanțare)
+[![Video de prezentare Warren (25 s)](media/warren-demo-poster.jpg)](media/warren-demo.mp4)
 
-## Cum funcționează
+*Video de prezentare, 25 de secunde.*
+
+## Problema
+
+E 11 seara. Ușa camerei e închisă. Feed-ul unui adolescent se poate schimba complet în câteva săptămâni, de exemplu spre diete extreme și imaginea corpului, iar părintele află ultimul. Aplicațiile de control parental existente aleg de obicei între două extreme: fie citesc tot (mesaje, capturi de ecran), fie nu văd nimic util.
+
+## Soluția
+
+Warren alege o cale de mijloc: **părintele vede tendința, nu postările.**
+
+1. Pe telefonul copilului, aplicația citește doar textul postărilor (creator, descriere, hashtag-uri) și le clasifică local, pe subiecte și categorii de risc.
+2. Din primele zile se construiește un tipar de referință. Alerta apare doar când feed-ul iese din tipar câteva zile la rând, nu pentru un video izolat.
+3. Părintele primește alerta, un grafic al evoluției și un ghid de conversație: cum deschide subiectul fără reproșuri.
+4. La semnale grave, cum ar fi autovătămarea, copilul vede imediat un ecran de sprijin cu numere de ajutor.
+
+| Alerta de derivă | Graficul | Ghidul de conversație | Telefonul copilului |
+|---|---|---|---|
+| ![Alerta de derivă pe telefonul părintelui](media/screenshots/parinte-alerta.png) | ![Graficul derivei](media/screenshots/parinte-grafic.png) | ![Ghidul de conversație](media/screenshots/parinte-ghid.png) | ![Ecranul principal al copilului](media/screenshots/copil-acasa.png) |
+
+*Capturile folosesc profilul demo „Andrei”, 14 ani, cu 14 zile de istoric generat.*
+
+## Arhitectura
 
 ```
-Telefonul copilului                        Server                Telefonul părintelui
-┌──────────────────────────┐                                     ┌─────────────────────┐
-│ Accessibility Service    │                                     │                     │
-│   → text din postări     │                                     │ Raport zilnic       │
-│ Clasificare locală       │  ── alerte criptate E2E ──►  releu ──►  Alerte            │
-│ Tipar de referință       │     (serverul nu le poate citi)     │ Ghid de conversație │
-│ Detectarea derivei       │                                     │                     │
-└──────────────────────────┘                                     └─────────────────────┘
-   Datele brute rămân aici.
+Telefonul copilului                            Server              Telefonul părintelui
+┌───────────────────────────────┐                                  ┌────────────────────┐
+│ AccessibilityService          │                                  │                    │
+│   → parser per platformă      │                                  │ Alerta de derivă   │
+│ Clasificare locală            │  ── plic criptat E2E ──►  releu ──► Graficul           │
+│ Tipar de referință            │     (serverul nu-l poate citi)   │ Ghid de conversație│
+│ Detectarea derivei            │                                  │                    │
+└───────────────────────────────┘                                  └────────────────────┘
+   Postările rămân aici. Pleacă doar categorii și cifre.
 ```
 
-## Funcționalități
+Proiectul are 19 module Gradle, legate manual, fără framework de injecție:
 
-### Bază și configurare
+- **`core:model`**: contractul. Doar tipuri de date și interfețe, Kotlin pur. Toate modulele comunică prin el.
+- **`collector:*`**: serviciul de accesibilitate și câte un parser pentru TikTok, YouTube Shorts și Instagram Reels.
+- **`feature:*`**: clasificare, analiză, transport, asociere prin QR, ecranele părintelui și ale copilului, generatorul de date demo.
+- **`server:relay`**: releul HTTP, care mută doar plicuri criptate.
 
-- O singură aplicație cu două roluri, **părinte** sau **copil**, alese la configurare.
-- Telefoanele se asociază prin **cod QR**, care face și schimbul de chei de criptare.
-- Setările din modul copil sunt blocate cu un **PIN al părintelui**.
+## Highlights tehnice
 
-### Colectarea datelor, pe telefonul copilului
+- **Confidențialitate prin design.** Fără capturi de ecran, fără procesare de imagine, fără citirea mesajelor. Postările nu părăsesc telefonul copilului; spre părinte pleacă doar un rezumat cu categorii și procente.
+- **Criptare end-to-end.** Cheile se schimbă la asocierea prin QR. Mesajele sunt criptate cu ECDH P-256, HKDF și AES-256-GCM, iar serverul vede doar plicuri opace.
+- **Detectarea derivei susținute.** Referința e media primelor 5 zile. O zi e „peste tipar” dacă o categorie de risc crește cu cel puțin 10 puncte procentuale și cel puțin se dublează. Alerta apare după 3 zile consecutive, iar zilele cu prea puține postări sunt ignorate.
+- **Logica în Kotlin pur.** Parserele, clasificatorul, analiza, criptarea și transportul rulează și se testează pe calculator, fără telefon.
+- **Două designuri, după vârstă.** Copiii mici primesc un univers prietenos, cu personajul Kit. Adolescenții primesc o interfață sobră și transparentă despre ce face aplicația.
+- **Vizibilă pe telefonul copilului.** Aplicația nu se ascunde: copilul vede oricând ce colectează Warren.
 
-- **Accessibility Service** citește textul postărilor din TikTok, Instagram și YouTube: creator, descriere, hashtag-uri, sunet.
-- Fără capturi de ecran și fără procesarea video-ului.
-- Duplicatele sunt eliminate, iar datele sunt salvate local.
-- Opțional: o **extensie de browser** pentru versiunile web ale platformelor.
+## Rolul meu
 
-### Analiză
+Project Manager într-o echipă de cinci. Am coordonat scenariul de demo și prioritățile pentru hackathon, am organizat arhitectura modulară, astfel încât echipa să poată lucra în paralel fără conflicte, și am pregătit prezentarea și materialele video.
 
-- Conținutul este clasificat zilnic pe **subiecte** și **categorii de risc**.
-- Din primele zile de utilizare se construiește un **tipar de referință**.
-- **Detectarea derivei:** alerta apare doar la o schimbare susținută, nu pentru un video izolat.
-- **Semnalele grave**, cum ar fi autovătămarea, sunt detectate imediat.
+## Stack
 
-### Pentru părinte
+Kotlin · Jetpack Compose · Room · AccessibilityService · Java Cryptography (ECDH, AES-GCM) · releu HTTP pe JDK, fără dependențe · MediaPipe (opțional, AI pe telefon)
 
-- **Raport zilnic de derivă**, cu graficul evoluției feed-ului în timp.
-- **Alerte criptate end-to-end.**
-- **Ghid de conversație:** cum să deschidă subiectul fără să-l acuze pe copil.
-- Părintele alege ce vede copilul: **minim**, **parțial** sau **complet**, cu valori implicite după vârstă.
+## Cod
 
-### Pentru copil
-
-- Aplicația e **mereu vizibilă** și nu poate fi ascunsă.
-- Copilul își vede propriul raport, dacă părintele permite, cu sugestii de reechilibrare a feed-ului.
-- La semnale grave apare **ecranul cu resurse de criză**, indiferent de setări.
-- Alertele **nu îi sunt afișate niciodată** în timp real.
-
-### Confidențialitate
-
-- Datele brute **nu pleacă niciodată** de pe telefonul copilului.
-- Serverul doar transmite mai departe date criptate, **fără să le poată citi**.
-
-## Structura proiectului
-
-Proiectul e împărțit în module mici, fiecare cu un singur rol și cu propriul README. Modulele comunică doar prin contractele din `core:model`, iar `app` le leagă între ele.
-
-| Modul | Rol | Stare |
-|---|---|---|
-| [`app`](app/) | leagă modulele, navigația | schelet |
-| [`core/model`](core/model/) | contractele: tipuri de date și interfețe | ✅ |
-| [`core/data`](core/data/) | stocarea locală și setările | ✅ |
-| [`core/crypto`](core/crypto/) | criptarea end-to-end | ✅ |
-| [`core/ui`](core/ui/) | tema și componentele comune | ✅ |
-| [`collector/service`](collector/) | serviciul de accesibilitate | ✅ |
-| [`collector/common`](collector/common/) | unealta comună de extragere pentru parsere | ✅ |
-| [`collector/tiktok`](collector/tiktok/) | parserul TikTok | ✅ |
-| [`collector/youtube`](collector/youtube/) | parserul YouTube Shorts | ✅ |
-| [`collector/instagram`](collector/instagram/) | parserul Instagram Reels | ✅ |
-| [`feature/classifier`](feature/classifier/) | clasificarea pe subiecte și risc | ✅ |
-| [`feature/ai`](feature/ai/) | a doua opinie cu un model AI de pe telefon, opțională | ✅ |
-| [`feature/analysis`](feature/analysis/) | drumul postărilor, detectarea derivei | ✅ |
-| [`feature/transport`](feature/transport/) | transportul alertelor criptate | parțial |
-| [`feature/demo`](feature/demo/) | istoricul simulat pentru demo | ✅ |
-| [`feature/pairing`](feature/pairing/) | asocierea prin QR | ✅ |
-| [`feature/parent`](feature/parent/) | ecranele părintelui | ✅ pe date demo |
-| [`feature/child`](feature/child/) | ecranele copilului, ecranul de criză | ✅ ecranul de criză |
-| [`server/relay`](server/relay/) | serverul-releu | funcțional |
-| [`browser-extension`](browser-extension/) | extensia de browser | planificat |
-
-### Build
-
-Ai nevoie de Android Studio sau de JDK 17+ și Android SDK 36.
-
-```bash
-./gradlew assembleDebug   # build
-./gradlew test            # testele unitare
-./gradlew installDebug    # instalare pe telefonul conectat
-```
-
-Cum lucrăm pe proiect: [CLAUDE.md](CLAUDE.md).
-
-## Model de finanțare
-
-Pe scurt: freemium pentru familii, cu școlile și operatorii de telefonie ca principale surse de venit, plus open-source și „sponsorizează o familie” pentru încredere și impact social. Sunt trei surse de venit diferite și niciuna nu se bazează pe vânzarea datelor sau pe frica părinților.
-
-### 1. Freemium pentru familii
-
-| Gratuit | Abonament de familie |
-|---|---|
-| Un copil | Mai mulți copii |
-| TikTok | Toate platformele |
-| Raport săptămânal | Raport zilnic |
-| Canalul de criză | Ghid de conversație |
-
-Siguranța de bază nu stă în spatele unei plăți.
-
-### 2. Școli, prin rapoarte anonime pe clasă
-
-Școala cumpără licențe pentru părinți. În schimb, consilierul școlar primește doar tendințe agregate și anonime, de exemplu: *„la clasa a VII-a, conținutul de tip X a crescut cu 20% luna asta”*.
-
-- Consilierul nu primește nimic despre un elev anume.
-- Datele apar doar peste un prag minim de elevi, ca nimeni să nu poată fi identificat.
-- Consilierul poate planifica un atelier exact pe problema care apare, așa că Warren devine o unealtă de prevenție la nivelul școlii.
-
-### 3. Operatori de telefonie
-
-Orange, Vodafone și Digi vând deja servicii de control parental ca opțiuni la abonamentele de familie. Warren poate fi o opțiune de câțiva lei pe lună, inclusă în abonament: un canal de distribuție gata făcut, fără marketing propriu.
-
-### 4. „Sponsorizează o familie”
-
-- Cine plătește abonamentul poate sponsoriza încă o familie care nu și-l permite.
-- Susținătorii, cum ar fi părinți, profesori sau companii, contribuie lunar prin Patreon sau Open Collective și primesc **rapoarte de impact**: câte familii au fost ajutate și ce tendințe au apărut la nivel național.
-
-### 5. Clasificatorul open-source
-
-- Codul care rulează pe telefon este public, așa că oricine poate verifica că datele chiar nu pleacă de pe dispozitiv. E cel mai puternic argument de încredere posibil.
-- Proiectul primește donații prin GitHub Sponsors sau Open Collective.
-- Comunitatea poate contribui cu liste de cuvinte cheie și tipare de risc în limba română.
-- Serviciul de alerte și aplicația părintelui pot rămâne partea plătită.
-
-### 6. Granturi și parteneriate
-
-- **Programe europene** pentru siguranța online a copiilor, cum e rețeaua Safer Internet.
-- **ONG-uri:** în România, Salvați Copiii coordonează programul *Ora de Net*. Un parteneriat aduce credibilitate și acces la școli.
-- **Beneficiu pentru angajați:** companiile oferă Warren familiilor angajaților, așa cum oferă deja abonamente la aplicații de sănătate mintală.
+Codul sursă complet e în branch-ul [`main`](https://github.com/Shaulinii/Warren/tree/main).

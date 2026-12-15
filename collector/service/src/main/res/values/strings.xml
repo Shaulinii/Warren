@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="collector_service_label">Warren</string>
-    <string name="collector_service_description">Warren citește doar textul postărilor din TikTok, YouTube și Instagram: creatorul, descrierea, hashtag-urile și sunetul. Nu face capturi de ecran, nu citește mesaje și nu trimite aceste date de pe telefon.</string>
-</resources>

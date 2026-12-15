@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Fundalul ferestrei e ovăzul din paletă, ca la pornire să nu apară un ecran alb. -->
-    <style name="Theme.Warren" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/warren_oat</item>
-    </style>
-</resources>
