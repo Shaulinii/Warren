@@ -6,7 +6,7 @@
 <title>Warren: părintele vede tendința, nu postările</title>
 <meta name="description" content="Aplicație Android care îi arată părintelui când feed-ul copilului de pe TikTok, YouTube Shorts sau Instagram Reels alunecă spre conținut îngrijorător, fără ca datele brute să plece de pe telefonul copilului.">
 <meta property="og:title" content="Warren: părintele vede tendința, nu postările">
-<meta property="og:description" content="Aplicație Android de hackathon: detectarea derivei feed-ului pe telefon, alerte criptate end-to-end.">
+<meta property="og:description" content="Aplicație Android construită la Hermes Hackathon: detectarea derivei feed-ului pe telefon, alerte criptate end-to-end.">
 <meta property="og:image" content="https://warren.otnielcodes.com/media/warren-demo-poster.jpg">
 <meta property="og:type" content="website">
 <style>
@@ -40,7 +40,7 @@
   .video { margin: -64px auto 0; position: relative; z-index: 2; }
   .video video { width: 100%; display: block; border-radius: 18px; box-shadow: 0 24px 60px rgba(23,48,43,.28); background: var(--dark); }
 
-  section { padding: 72px 0 0; }
+  section.wrap { padding: 72px 24px 0; }
   main > section:first-child { padding-top: 56px; }
   h2 { font-size: 32px; font-weight: 800; color: var(--dark); margin: 0 0 16px; }
   .lead { font-size: 19px; max-width: 760px; color: var(--muted); margin: 0 0 24px; }
@@ -74,7 +74,12 @@
   .highlights h3 { margin: 0 0 6px; font-size: 18px; color: var(--dark); }
   .highlights p { margin: 0; color: var(--muted); }
 
-  .role { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .team { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
+  .team li { background: var(--card); border-radius: 16px; padding: 22px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--dark2); color: var(--amber-light); font-weight: 800; font-size: 22px; margin-bottom: 8px; border: 3px solid var(--green); }
+  .team b { color: var(--dark); font-size: 17px; }
+  .team .r { color: var(--amber); font-weight: 700; font-size: 14px; line-height: 1.3; min-height: 2.6em; }
+  .team a { font-size: 14px; font-weight: 700; margin-top: 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; margin: 0; }
   .chips li { background: #E3EFE9; color: var(--dark); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700; }
 
@@ -85,7 +90,7 @@
   @media (max-width: 760px) {
     .flow { grid-template-columns: 1fr; }
     .arrow span { transform: rotate(90deg); }
-    .role { grid-template-columns: 1fr; }
+    .team { grid-template-columns: 1fr 1fr; }
     .shots { grid-template-columns: 1fr 1fr; gap: 14px; }
     .shots img { border-width: 4px; border-radius: 16px; }
     header.hero { padding: 48px 0 88px; }
@@ -96,7 +101,7 @@
 
 <header class="hero">
   <div class="wrap">
-    <p class="eyebrow">Aplicație Android · Hackathon · Echipă de 5</p>
+    <p class="eyebrow">Aplicație Android · Hermes Hackathon 2026</p>
     <h1>Warren</h1>
     <p class="tagline">Îi arătăm părintelui când feed-ul copilului alunecă. <b>Părintele vede tendința, nu postările.</b></p>
     <p class="meta">TikTok · YouTube Shorts · Instagram Reels</p>
@@ -175,24 +180,30 @@
     </div>
   </section>
 
-  <section class="wrap role">
-    <div>
-      <h2>Rolul meu</h2>
-      <p>Project Manager într-o echipă de cinci. Am coordonat scenariul de demo și prioritățile pentru hackathon, am organizat arhitectura modulară, astfel încât echipa să poată lucra în paralel fără conflicte, și am pregătit prezentarea și materialele video.</p>
-    </div>
-    <div>
-      <h2>Stack</h2>
+  <section class="wrap" id="echipa">
+    <h2>Echipa</h2>
+    <p class="lead">Oamenii care au construit Warren la Hermes Hackathon.</p>
+    <ul class="team">
+      <li><span class="avatar" aria-hidden="true">OI</span><b>Otniel Iacob</b><span class="r">Project manager</span><a href="https://www.linkedin.com/in/otniel-iacob/">LinkedIn</a></li>
+      <li><span class="avatar" aria-hidden="true">GF</span><b>Gabriel Feraru</b><span class="r">Creative director</span><a href="https://www.linkedin.com/in/gabriel-feraru/">LinkedIn</a></li>
+      <li><span class="avatar" aria-hidden="true">GD</span><b>George Dumiter</b><span class="r">Backend developer · Business</span><a href="https://www.linkedin.com/in/george-dumiter-647a9a3b5/">LinkedIn</a></li>
+      <li><span class="avatar" aria-hidden="true">SJ</span><b>Sebastian Jiglău</b><span class="r">Backend developer · Comunicare</span><a href="https://www.linkedin.com/in/sebastian-jiglau-24bb09392/">LinkedIn</a></li>
+      <li><span class="avatar" aria-hidden="true">DD</span><b>Dodu Daniel</b><span class="r">Frontend developer</span><a href="https://www.linkedin.com/in/dodu-daniel-658214392/">LinkedIn</a></li>
+    </ul>
+  </section>
+
+  <section class="wrap">
+    <h2>Stack</h2>
       <ul class="chips">
         <li>Kotlin</li><li>Jetpack Compose</li><li>Room</li><li>AccessibilityService</li>
         <li>ECDH · AES-GCM</li><li>MediaPipe (opțional)</li><li>Releu HTTP pe JDK</li>
       </ul>
-    </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span>Warren · proiect de hackathon, 2026</span>
+    <span>Warren · Hermes Hackathon 2026</span>
     <span><a href="https://github.com/Shaulinii/Warren">GitHub</a> · <a href="https://otnielcodes.com">otnielcodes.com</a></span>
   </div>
 </footer>

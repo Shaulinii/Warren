@@ -2,7 +2,7 @@
 
 **Îi arătăm părintelui când feed-ul copilului alunecă, fără să-i citim telefonul.**
 
-Aplicație Android construită la un hackathon, de o echipă de cinci oameni. Warren observă cum se schimbă în timp feed-ul unui copil pe TikTok, YouTube Shorts și Instagram Reels și îl anunță pe părinte doar când apare o derivă susținută spre conținut îngrijorător. Datele brute nu pleacă niciodată de pe telefonul copilului.
+Aplicație Android construită în echipă, la Hermes Hackathon 2026. Warren observă cum se schimbă în timp feed-ul unui copil pe TikTok, YouTube Shorts și Instagram Reels și îl anunță pe părinte doar când apare o derivă susținută spre conținut îngrijorător. Datele brute nu pleacă niciodată de pe telefonul copilului.
 
 [![Video de prezentare Warren (25 s)](media/warren-demo-poster.jpg)](media/warren-demo.mp4)
 
@@ -57,9 +57,15 @@ Proiectul are 19 module Gradle, legate manual, fără framework de injecție:
 - **Două designuri, după vârstă.** Copiii mici primesc un univers prietenos, cu personajul Kit. Adolescenții primesc o interfață sobră și transparentă despre ce face aplicația.
 - **Vizibilă pe telefonul copilului.** Aplicația nu se ascunde: copilul vede oricând ce colectează Warren.
 
-## Rolul meu
+## Echipa
 
-Project Manager într-o echipă de cinci. Am coordonat scenariul de demo și prioritățile pentru hackathon, am organizat arhitectura modulară, astfel încât echipa să poată lucra în paralel fără conflicte, și am pregătit prezentarea și materialele video.
+| | Rol | |
+|---|---|---|
+| Otniel Iacob | Project manager | [LinkedIn](https://www.linkedin.com/in/otniel-iacob/) |
+| Gabriel Feraru | Creative director | [LinkedIn](https://www.linkedin.com/in/gabriel-feraru/) |
+| George Dumiter | Backend developer · Business | [LinkedIn](https://www.linkedin.com/in/george-dumiter-647a9a3b5/) |
+| Sebastian Jiglău | Backend developer · Comunicare | [LinkedIn](https://www.linkedin.com/in/sebastian-jiglau-24bb09392/) |
+| Dodu Daniel | Frontend developer | [LinkedIn](https://www.linkedin.com/in/dodu-daniel-658214392/) |
 
 ## Stack
 
