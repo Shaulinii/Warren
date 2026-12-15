@@ -4,6 +4,7 @@ Warren îi ajută pe părinți să observe când feed-ul copilului lor pe TikTok
 
 ## Cuprins
 
+- [Demo](#demo)
 - [Cum funcționează](#cum-funcționează)
 - [Funcționalități](#funcționalități)
   - [Bază și configurare](#bază-și-configurare)
@@ -13,6 +14,18 @@ Warren îi ajută pe părinți să observe când feed-ul copilului lor pe TikTok
   - [Pentru copil](#pentru-copil)
   - [Confidențialitate](#confidențialitate)
 - [Model de finanțare](#model-de-finanțare)
+
+## Demo
+
+[![Video de prezentare Warren (25 s)](media/warren-demo-poster.jpg)](media/warren-demo.mp4)
+
+*Apasă pe imagine pentru video-ul de 25 de secunde.*
+
+| Alerta de derivă | Graficul | Ghidul de conversație | Telefonul copilului |
+|---|---|---|---|
+| ![Alerta de derivă pe telefonul părintelui](media/screenshots/parinte-alerta.png) | ![Graficul derivei pe 14 zile](media/screenshots/parinte-grafic.png) | ![Ghidul de conversație pentru părinte](media/screenshots/parinte-ghid.png) | ![Ecranul principal al copilului](media/screenshots/copil-acasa.png) |
+
+Capturile sunt făcute pe telefoane reale, cu profilul demo „Andrei”, 14 ani, care are 14 zile de istoric generat.
 
 ## Cum funcționează
 
